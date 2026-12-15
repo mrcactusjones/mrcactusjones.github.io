@@ -874,6 +874,7 @@ const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(35, 1, 1, 2000);
 const controls = new OrbitControls(camera, renderer.domElement);
 controls.enableDamping = true; controls.autoRotate = true; controls.autoRotateSpeed = 1.2;
+controls.maxPolarAngle = Math.PI * 0.47;            // stay above the table: no looking up through the floor
 controls.addEventListener('start', () => { controls.autoRotate = false; });
 scene.background = new THREE.Color(0xffffff);
 scene.add(new THREE.HemisphereLight(0xffffff, 0x777777, 1.5));
@@ -947,14 +948,38 @@ function buildPreview() {
       const a = k / 36 * Math.PI * 2;
       rib.position.set(Math.cos(a) * (br + 1.8), bh + 6, Math.sin(a) * (br + 1.8)); world.add(rib);
     }
-    // pills!
+    // pills: capsules lying flat in loose layers on the vial floor, none overlapping,
+    // none poking through the wall (seeded so the pile looks the same every time)
     const pillMat = mat('#ffffff', { roughness: 0.4 }), pillMat2 = mat('#ff9ec4', { roughness: 0.4 });
-    for (let k = 0; k < 14; k++) {
-      const p = new THREE.Mesh(new THREE.CapsuleGeometry(2.6, 6, 4, 10), k % 3 ? pillMat : pillMat2);
-      const a = k * 2.4, rr = (k % 4) * 3.8;
-      p.position.set(Math.cos(a) * rr, 3 + Math.floor(k / 5) * 5, Math.sin(a) * rr);
-      p.rotation.set(Math.PI / 2, a, k);
-      world.add(p);
+    const PR = 2.4, PL = 5.6;                       // capsule radius, straight length
+    const pillGeo = new THREE.CapsuleGeometry(PR, PL, 4, 12);
+    let seed = 7;
+    const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+    const segDist = (p1, q1, p2, q2) => {           // closest distance between two 2D segments
+      const d = (p, a, b) => {
+        const vx = b[0] - a[0], vy = b[1] - a[1], t = Math.max(0, Math.min(1, ((p[0] - a[0]) * vx + (p[1] - a[1]) * vy) / (vx * vx + vy * vy)));
+        return Math.hypot(a[0] + t * vx - p[0], a[1] + t * vy - p[1]);
+      };
+      return Math.min(d(p1, p2, q2), d(q1, p2, q2), d(p2, p1, q1), d(q2, p1, q1));
+    };
+    const inner = br * 0.975 - 1.2;                 // vial wall at the bottom, minus a little
+    let n = 0;
+    for (let layer = 0; layer < 3 && n < 16; layer++) {
+      const placed = [];
+      for (let tries = 0; tries < 400 && placed.length < 7 && n < 16; tries++) {
+        const yaw = rnd() * Math.PI, c = Math.cos(yaw) * PL / 2, sn = Math.sin(yaw) * PL / 2;
+        const rr = rnd() * (inner - PR - PL / 2), ang = rnd() * Math.PI * 2;
+        const cx = Math.cos(ang) * rr, cz = Math.sin(ang) * rr;
+        const e1 = [cx - c, cz - sn], e2 = [cx + c, cz + sn];
+        if (Math.hypot(...e1) > inner - PR || Math.hypot(...e2) > inner - PR) continue;
+        if (placed.some(q => segDist(e1, e2, q[0], q[1]) < 2 * PR + 0.3)) continue;
+        placed.push([e1, e2]);
+        const pill = new THREE.Mesh(pillGeo, n % 3 ? pillMat : pillMat2);
+        pill.position.set(cx, 0.4 + PR + layer * 2 * PR, cz);
+        pill.rotation.set(0, -yaw, Math.PI / 2);   // lay the capsule down, then turn it
+        world.add(pill);
+        n++;
+      }
     }
     grid.position.y = 0;
     if (lastFrame !== 'bottle') { camera.position.set(0, 70, 190); controls.target.set(0, 32, 0); lastFrame = 'bottle'; }
