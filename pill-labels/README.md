@@ -8,7 +8,8 @@ Unlisted page: `/pill-labels/` (not linked from the Toolkit, `noindex`).
 
 ## Files
 
-- `index.html`: the page: AMS colours, med list, 3D preview, downloads (Bambu Studio `.3mf`, STL zip, custom sleeve STL).
+- `index.html`: the page, styled as a 1990 Macintosh application (menu bar, pinstriped windows, Chicago type): AMS colours, med list, 3D preview, downloads (Bambu Studio `.3mf`, STL zip, custom sleeve STL).
+- `fonts/ChicagoFLF.*`: ChicagoFLF, a freely distributed recreation of the classic Mac Chicago typeface, for the interface.
 - `geometry.js`: sleeve, label and print-plan geometry. No DOM, so it also runs in Node.
 - `glyphs.js`: flattened outlines of A–Z, 0–9 and a few symbols from Atkinson Hyperlegible Bold (`OFL.txt`), made by `tools/make-glyphs.mjs`.
 - `sleeve-40mm.stl`: the base sleeve (default dimensions), made by `tools/make-stl.mjs`, which also checks every mesh is closed.
