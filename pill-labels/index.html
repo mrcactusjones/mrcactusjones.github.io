@@ -1,0 +1,805 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PILL-O-MATIC 3000 · Pill Bottle Label Sleeves</title>
+<meta name="robots" content="noindex, nofollow">
+<meta name="description" content="Big, easy-to-read, swappable 3D printed labels for pharmacy pill bottles. A sleeve slides over the bottle and two-colour labels slide into its rail.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap">
+<script type="importmap">{"imports":{"three":"../lib/three/three.module.min.js","three/addons/":"../lib/three/addons/"}}</script>
+<style>
+:root {
+  --night: #0d0221;
+  --night-2: #170636;
+  --panel: #120429;
+  --pink: #ff2a6d;
+  --cyan: #05d9e8;
+  --yellow: #f9c80e;
+  --violet: #9d4edd;
+  --ink: #ece6ff;
+  --ink-2: #b9addb;
+  --ink-3: #8a7cb8;
+  --ok: #3cf281;
+  --warn: #ffb000;
+  --pixel: 'Press Start 2P', ui-monospace, monospace;
+  --term: 'VT323', ui-monospace, monospace;
+}
+*, *::before, *::after { box-sizing: border-box; }
+html { background: var(--night); }
+body {
+  margin: 0; color: var(--ink); font: 22px/1.25 var(--term);
+  background:
+    radial-gradient(1200px 500px at 50% -120px, #3b0a5e 0%, transparent 70%),
+    var(--night);
+  min-height: 100vh;
+}
+a { color: var(--cyan); }
+[hidden] { display: none !important; }
+
+/* ── header: sunset + grid ── */
+.hero { position: relative; overflow: hidden; height: 300px; border-bottom: 3px solid var(--pink); box-shadow: 0 0 24px #ff2a6d88; }
+.sun {
+  position: absolute; left: 50%; top: 40px; width: 260px; height: 260px; transform: translateX(-50%);
+  border-radius: 50%;
+  background: linear-gradient(180deg, #ffe66d 0%, #ff9e3d 38%, #ff2a6d 70%, #b5179e 100%);
+  -webkit-mask: repeating-linear-gradient(180deg, #000 0 14px, transparent 14px 18px) 0 120px / 100% 100% no-repeat, linear-gradient(#000, #000) 0 0 / 100% 120px no-repeat;
+          mask: repeating-linear-gradient(180deg, #000 0 14px, transparent 14px 18px) 0 120px / 100% 100% no-repeat, linear-gradient(#000, #000) 0 0 / 100% 120px no-repeat;
+  filter: drop-shadow(0 0 30px #ff2a6daa);
+}
+.grid-floor {
+  position: absolute; left: -50%; right: -50%; bottom: -10px; height: 150px;
+  background:
+    repeating-linear-gradient(90deg, #ff2a6d 0 2px, transparent 2px 60px),
+    repeating-linear-gradient(180deg, #ff2a6d 0 2px, transparent 2px 28px);
+  transform: perspective(240px) rotateX(58deg); transform-origin: 50% 100%;
+  opacity: .75; animation: roll 1.2s linear infinite;
+  -webkit-mask: linear-gradient(180deg, transparent, #000 40%); mask: linear-gradient(180deg, transparent, #000 40%);
+}
+@keyframes roll { from { background-position: 0 0, 0 0; } to { background-position: 0 0, 0 28px; } }
+.horizon { position: absolute; left: 0; right: 0; bottom: 140px; height: 2px; background: var(--pink); box-shadow: 0 0 18px 4px #ff2a6d; }
+.title-wrap { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 0 12px; }
+.title {
+  margin: 0; font: 400 clamp(26px, 6vw, 58px)/1.1 var(--pixel); letter-spacing: 2px;
+  background: linear-gradient(180deg, #ffffff 0%, #c9f5ff 30%, #2a7bd4 52%, #ffffff 54%, #ff9de2 80%, #ff2a6d 100%);
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+  -webkit-text-stroke: 1px #ffffff55;
+  filter: drop-shadow(3px 3px 0 #2b0b4e) drop-shadow(0 0 14px #05d9e866);
+}
+.title small { display: block; margin-top: 14px; font-size: .32em; letter-spacing: 6px; -webkit-text-stroke: 0; }
+.tagline { margin-top: 18px; font: 26px var(--term); color: var(--yellow); text-shadow: 0 0 8px #f9c80e88; }
+.blink { animation: blink 1s steps(1) infinite; }
+@keyframes blink { 50% { opacity: 0; } }
+
+/* ── layout ── */
+main { max-width: 1320px; margin: 0 auto; padding: 26px 16px 60px; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 470px); gap: 24px; align-items: start; }
+.col-side { position: sticky; top: 14px; display: grid; gap: 24px; }
+@media (max-width: 1020px) { main { grid-template-columns: minmax(0, 1fr); } .col-side { position: static; } }
+
+/* ── windows ── */
+.win { background: var(--panel); border: 3px solid var(--cyan); box-shadow: 6px 6px 0 #05d9e833, 0 0 18px #05d9e833 inset; }
+.win + .win { margin-top: 24px; }
+.win.pink { border-color: var(--pink); box-shadow: 6px 6px 0 #ff2a6d33, 0 0 18px #ff2a6d22 inset; }
+.win.yellow { border-color: var(--yellow); box-shadow: 6px 6px 0 #f9c80e33; }
+.bar {
+  display: flex; align-items: center; gap: 10px; padding: 8px 10px;
+  background: repeating-linear-gradient(180deg, var(--cyan) 0 2px, #0b5e66 2px 4px);
+  color: #00121a; font: 12px/1.4 var(--pixel);
+}
+.win.pink .bar { background: repeating-linear-gradient(180deg, var(--pink) 0 2px, #7a0f37 2px 4px); color: #fff; }
+.win.yellow .bar { background: repeating-linear-gradient(180deg, var(--yellow) 0 2px, #6b5404 2px 4px); }
+.bar h2 { margin: 0; font: inherit; flex: 1; background: var(--panel); color: var(--ink); padding: 4px 8px; }
+.bar .box { width: 18px; height: 18px; border: 3px solid currentColor; background: var(--panel); flex: none; }
+.body { padding: 16px 18px 18px; }
+.body p { margin: 0 0 10px; }
+.muted { color: var(--ink-2); }
+.small { font-size: 19px; }
+
+/* ── controls ── */
+label.f { display: grid; gap: 4px; color: var(--ink-2); font-size: 19px; }
+input[type=text], input[type=number], select {
+  font: 22px var(--term); color: var(--ink); background: #07010f; border: 2px solid var(--violet);
+  padding: 4px 8px; min-height: 38px; border-radius: 0; width: 100%;
+}
+input:focus-visible, select:focus-visible, button:focus-visible, a:focus-visible { outline: 3px solid var(--yellow); outline-offset: 2px; }
+input[type=color] { width: 44px; height: 38px; padding: 0; border: 2px solid var(--violet); background: #07010f; cursor: pointer; }
+.btn {
+  font: 12px/1.3 var(--pixel); color: #120024; background: var(--cyan); border: 0; cursor: pointer;
+  padding: 12px 14px; box-shadow: inset -4px -4px 0 #027c86, inset 4px 4px 0 #b4fbff, 4px 4px 0 #000;
+  text-decoration: none; max-width: 100%; display: inline-flex; align-items: center; justify-content: center; gap: 8px; text-align: center;
+}
+.btn:hover { filter: brightness(1.1); }
+.btn:active { transform: translate(2px, 2px); box-shadow: inset -4px -4px 0 #027c86, inset 4px 4px 0 #b4fbff, 2px 2px 0 #000; }
+.btn.pink { background: var(--pink); color: #fff; box-shadow: inset -4px -4px 0 #8f0d3b, inset 4px 4px 0 #ffa3c2, 4px 4px 0 #000; }
+.btn.yellow { background: var(--yellow); box-shadow: inset -4px -4px 0 #8a6d00, inset 4px 4px 0 #fff1a8, 4px 4px 0 #000; }
+.btn.ghost { background: #1d0b3d; color: var(--ink); box-shadow: inset -3px -3px 0 #07010f, inset 3px 3px 0 #4a2a80, 3px 3px 0 #000; }
+.btn:disabled { opacity: .5; cursor: wait; }
+.row { display: flex; flex-wrap: wrap; gap: 12px; align-items: end; }
+.row > * { flex: 1 1 140px; }
+.row > .btn { flex: 0 1 auto; max-width: 100%; }
+
+/* ── AMS slots ── */
+.ams { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+@media (max-width: 640px) { .ams { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.slot { border: 2px solid var(--violet); padding: 8px; background: #07010f; display: grid; gap: 6px; }
+.slot .hd { font: 10px var(--pixel); color: var(--yellow); }
+.slot .in { display: flex; gap: 6px; }
+.slot input[type=text] { min-width: 0; }
+
+/* ── med list ── */
+.meds { display: grid; gap: 12px; }
+.med {
+  display: grid; gap: 10px 12px; align-items: end; padding: 12px; border: 2px solid #3a1d6e; background: #0a0218;
+  grid-template-columns: 150px minmax(0, 1.4fr) minmax(0, .8fr) minmax(0, 1.2fr) 74px 44px;
+  grid-template-areas: "thumb name tag icon copies del" "thumb base base fg fg del";
+  cursor: pointer;
+}
+.med.sel { border-color: var(--yellow); box-shadow: 0 0 0 2px #f9c80e55, 0 0 16px #f9c80e44; }
+.med canvas { grid-area: thumb; width: 150px; height: auto; image-rendering: auto; align-self: center; border: 2px solid #000; background: #000; }
+.med .name { grid-area: name; } .med .tag { grid-area: tag; } .med .icon { grid-area: icon; }
+.med .copies { grid-area: copies; } .med .base { grid-area: base; } .med .fgc { grid-area: fg; }
+.med .del { grid-area: del; align-self: center; }
+.med .tag input { font: 14px var(--pixel); text-transform: uppercase; letter-spacing: 2px; }
+@media (max-width: 760px) {
+  .med { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 64px; grid-template-areas: "thumb thumb del" "name name name" "tag icon copies" "base base base" "fg fg fg"; }
+  .med canvas { width: 100%; max-width: 260px; height: auto; }
+}
+.sw-group { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+.sw-group .lbl { font-size: 18px; color: var(--ink-2); margin-right: 4px; min-width: 56px; }
+.sw {
+  width: 34px; height: 34px; border: 3px solid #000; cursor: pointer; padding: 0; position: relative;
+  box-shadow: 0 0 0 2px #3a1d6e;
+}
+.sw[aria-pressed=true] { box-shadow: 0 0 0 3px var(--yellow), 0 0 10px var(--yellow); }
+.sw[aria-pressed=true]::after { content: '✓'; position: absolute; inset: 0; display: grid; place-items: center; font: 20px var(--term); color: #fff; text-shadow: 0 0 2px #000, 0 0 3px #000; }
+.iconbtn { width: 44px; height: 44px; font: 14px var(--pixel); background: #2a0a18; color: var(--pink); border: 2px solid var(--pink); cursor: pointer; }
+.iconbtn:hover { background: var(--pink); color: #fff; }
+
+.alerts { list-style: none; margin: 12px 0 0; padding: 0; display: grid; gap: 6px; }
+.alerts li { padding: 6px 10px; border-left: 6px solid var(--warn); background: #2a1b00; color: #ffe2a3; }
+.alerts li.good { border-color: var(--ok); background: #062314; color: #b9ffd4; }
+
+/* ── preview ── */
+.stage { position: relative; height: 380px; background: radial-gradient(circle at 50% 30%, #2a0b4d, #07010f 75%); border-bottom: 3px solid var(--cyan); }
+.stage canvas { display: block; width: 100%; height: 100%; touch-action: none; }
+.stage .hud { position: absolute; left: 10px; top: 8px; font: 10px/1.6 var(--pixel); color: var(--cyan); text-shadow: 0 0 6px #05d9e8; pointer-events: none; }
+.stage .hud b { color: var(--yellow); font-weight: 400; }
+.seg { display: inline-flex; border: 2px solid var(--cyan); }
+.seg button { font: 10px var(--pixel); padding: 8px 10px; background: transparent; color: var(--cyan); border: 0; cursor: pointer; }
+.seg button[aria-pressed=true] { background: var(--cyan); color: #00121a; }
+.stats { display: grid; grid-template-columns: 1fr auto; gap: 2px 12px; margin: 10px 0 0; }
+.stats dt { color: var(--ink-2); } .stats dd { margin: 0; color: var(--yellow); text-align: right; }
+
+.plates { list-style: none; padding: 0; margin: 10px 0 0; display: grid; gap: 6px; }
+.plates li { display: flex; gap: 10px; align-items: center; padding: 6px 8px; background: #0a0218; border: 2px solid #3a1d6e; }
+.plates .chip { width: 22px; height: 22px; border: 2px solid #000; flex: none; }
+.status { min-height: 28px; margin-top: 10px; color: var(--ok); }
+.status.err { color: var(--pink); }
+
+details.adv { margin-top: 14px; border: 2px dashed var(--violet); padding: 8px 12px; }
+details.adv summary { cursor: pointer; font: 11px var(--pixel); color: var(--violet); padding: 6px 0; }
+.adv .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 10px; margin-top: 8px; }
+
+ol.steps { margin: 0; padding-left: 28px; display: grid; gap: 6px; }
+pre.ascii { margin: 0 0 12px; font: 18px/1.05 var(--term); color: var(--cyan); text-shadow: 0 0 6px #05d9e866; overflow-x: auto; }
+footer { text-align: center; padding: 20px 16px 40px; color: var(--ink-3); font-size: 18px; }
+footer .px { font: 10px var(--pixel); color: var(--pink); }
+
+@media (prefers-reduced-motion: reduce) { .grid-floor, .blink { animation: none; } }
+</style>
+</head>
+<body>
+
+<header class="hero">
+  <div class="sun" aria-hidden="true"></div>
+  <div class="horizon" aria-hidden="true"></div>
+  <div class="grid-floor" aria-hidden="true"></div>
+  <div class="title-wrap">
+    <h1 class="title">PILL-O-MATIC<small>· 3000 ·</small></h1>
+    <div class="tagline">BIG LABELS FOR PILL BOTTLES THAT YOU CAN SWAP OUT<span class="blink">_</span></div>
+  </div>
+</header>
+
+<main>
+  <div class="col-main">
+
+    <section class="win" aria-labelledby="h-how">
+      <div class="bar"><span class="box"></span><h2 id="h-how">README.TXT</h2></div>
+      <div class="body">
+<pre class="ascii" aria-hidden="true">
+      ┌─────┐            a SLEEVE slides over the bottle.
+      │ cap │            a LABEL slides down into the rail
+    ┌─┴─────┴─┐          on the sleeve until it sits on the stop.
+    │         │
+  ╔═╧═════════╧═╗  ◄──── to swap meds: pull up on the label's
+  ║ ☀  M E T    ║        top edge and slide in a new one.
+  ╚═╤═════════╤═╝
+    │  amber  │          print lots of sleeves once, then print
+    └─────────┘          new labels whenever the meds change.</pre>
+        <p class="muted small">Labels print face up in two colors with an AMS: a colored base with raised letters you can feel. The letters are <a href="https://www.brailleinstitute.org/freefont/" target="_blank" rel="noopener">Atkinson Hyperlegible</a>, a font the Braille Institute designed for people with low vision. Every label fits every sleeve, so one size of label works for every size of bottle.</p>
+      </div>
+    </section>
+
+    <section class="win" aria-labelledby="h-sleeve">
+      <div class="bar"><span class="box"></span><h2 id="h-sleeve">STEP 1 · PRINT THE SLEEVES</h2></div>
+      <div class="body">
+        <p>The base sleeve fits a standard <b>40 mm</b> amber pharmacy vial. Print it standing up, the way it opens in the slicer: no supports, 0.20 mm layers, PLA or PETG.</p>
+        <div class="row" style="margin-bottom:16px">
+          <a class="btn yellow" id="dl-base" href="sleeve-40mm.stl" download="pill-o-matic-sleeve-40mm.stl">BASE SLEEVE .STL (40 MM)</a>
+        </div>
+        <p class="muted small">Different bottle? Measure across it with calipers, about a third of the way up (vials taper a little, so the sleeve slides up from the bottom until it's snug).</p>
+        <div class="row">
+          <label class="f">Bottle diameter (mm)<input type="number" id="bottle" min="24" max="70" step="0.1" value="40"></label>
+          <label class="f">Extra room (mm)<input type="number" id="fit" min="0" max="2" step="0.05" value="0.5"></label>
+          <button class="btn" id="dl-sleeve" type="button">CUSTOM SLEEVE .STL</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="win" aria-labelledby="h-ams">
+      <div class="bar"><span class="box"></span><h2 id="h-ams">STEP 2 · LOAD THE AMS</h2></div>
+      <div class="body">
+        <p class="muted small">Set the colors to match the filament in each AMS slot. Bambu Studio uses these, and so do the preview and the swatches below.</p>
+        <div class="ams" id="ams"></div>
+      </div>
+    </section>
+
+    <section class="win pink" aria-labelledby="h-meds">
+      <div class="bar"><span class="box"></span><h2 id="h-meds">STEP 3 · TYPE IN THE MEDS</h2></div>
+      <div class="body">
+        <p class="muted small">Type the medication name and the label fills in the first 3 letters. You can change it (up to 4 letters or numbers) if two meds start the same way. Click a row to see it in the 3D preview. Your list is saved in this browser.</p>
+        <div class="meds" id="meds"></div>
+        <div class="row" style="margin-top:14px">
+          <button class="btn pink" id="add" type="button">+ ADD A MED</button>
+          <button class="btn ghost" id="clear" type="button">CLEAR LIST</button>
+        </div>
+        <ul class="alerts" id="alerts" aria-live="polite"></ul>
+      </div>
+    </section>
+
+    <section class="win" aria-labelledby="h-tips">
+      <div class="bar"><span class="box"></span><h2 id="h-tips">PRINTING TIPS</h2></div>
+      <div class="body">
+        <ol class="steps">
+          <li><b>Do a fit test first:</b> print one sleeve and one label. The label should slide down with a light push and stay put if you turn the bottle over.</li>
+          <li>Too tight? Under <i>Advanced</i>, raise <i>side clearance</i> to 0.25–0.3 or set <i>grip</i> to 0, then reprint the <b>sleeve</b>. Too loose? Raise <i>grip</i> to 0.25.</li>
+          <li>Labels are put on plates by base color, so the AMS only swaps filament for the top 3 layers (the letters). That keeps the purge waste small.</li>
+          <li>Print labels face up on the textured PEI plate. Leave Bambu Studio's elephant-foot compensation on, or the rail will be tight.</li>
+          <li>If two meds start with the same letters (METformin and METoprolol), use 4 letters (METF / METO) or give them different base colors.</li>
+          <li>The sleeve covers 20 mm of the bottle. Slide it near the bottom so the pharmacy label stays readable.</li>
+        </ol>
+      </div>
+    </section>
+  </div>
+
+  <aside class="col-side">
+    <section class="win yellow" aria-labelledby="h-prev">
+      <div class="bar"><span class="box"></span><h2 id="h-prev">PREVIEW.EXE</h2></div>
+      <div class="stage" id="stage">
+        <div class="hud" id="hud">LOADING…</div>
+      </div>
+      <div class="body">
+        <div class="row" style="align-items:center">
+          <div class="seg" role="group" aria-label="Preview view">
+            <button type="button" data-view="bottle" aria-pressed="true">ON BOTTLE</button>
+            <button type="button" data-view="print" aria-pressed="false">AS PRINTED</button>
+          </div>
+          <span class="muted small" style="flex:1 1 160px">Drag to spin. Scroll or pinch to zoom.</span>
+        </div>
+        <dl class="stats" id="stats"></dl>
+      </div>
+    </section>
+
+    <section class="win pink" aria-labelledby="h-out">
+      <div class="bar"><span class="box"></span><h2 id="h-out">STEP 4 · DOWNLOAD</h2></div>
+      <div class="body">
+        <div class="row">
+          <label class="f">Printer<select id="printer"></select></label>
+          <label class="f">Sleeves to add<input type="number" id="sleeves" min="0" max="100" step="1" value="0"></label>
+        </div>
+        <div class="sw-group" id="sleeve-color" style="margin-top:10px"><span class="lbl">Sleeves</span></div>
+        <div class="sw-group" id="icon-color" style="margin-top:8px"><span class="lbl">Icons</span></div>
+        <p class="muted small" style="margin-top:8px">Sleeves added here use the bottle size from Step 1. Icons can match each label's letters or use their own color.</p>
+        <div class="row" style="margin-top:6px">
+          <button class="btn pink" id="dl-3mf" type="button">BAMBU STUDIO .3MF</button>
+          <button class="btn ghost" id="dl-zip" type="button">STL ZIP</button>
+        </div>
+        <div class="status" id="status" role="status"></div>
+        <ul class="plates" id="plates"></ul>
+
+        <details class="adv">
+          <summary>ADVANCED SETTINGS</summary>
+          <p class="muted small">These change the sleeves and the labels together. After changing them, reprint <b>both</b>, and use the custom sleeve button in Step 1 instead of the base STL.</p>
+          <div class="grid">
+            <label class="f">Side clearance (mm)<input type="number" data-geom="slideClear" min="0.05" max="0.6" step="0.05" value="0.2"></label>
+            <label class="f">Grip (mm, 0 = off)<input type="number" data-geom="grip" min="0" max="0.5" step="0.05" value="0.15"></label>
+            <label class="f">Label width (mm)<input type="number" data-geom="labelW" min="24" max="60" step="0.5" value="38"></label>
+            <label class="f">Sleeve height (mm)<input type="number" data-geom="height" min="14" max="40" step="0.5" value="20"></label>
+            <label class="f">Biggest letters (mm)<input type="number" data-geom="maxCap" min="5" max="30" step="0.5" value="12"></label>
+            <label class="f">Letter height (mm)<input type="number" data-geom="textH" min="0.2" max="2" step="0.2" value="0.6"></label>
+          </div>
+          <div class="row" style="margin-top:10px"><button class="btn ghost" id="reset-adv" type="button">RESET</button></div>
+        </details>
+      </div>
+    </section>
+  </aside>
+</main>
+
+<footer>
+  <div class="px">PILL-O-MATIC 3000 · (C) 1986-ish · RUNS ENTIRELY IN YOUR BROWSER</div>
+  <p>Letter shapes from Atkinson Hyperlegible Bold © 2020 Braille Institute of America, used under the <a href="OFL.txt">SIL Open Font License</a>. Always check medications against the pharmacy label.</p>
+</footer>
+
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import {
+  DEFAULTS, PRINTERS, ICONS, withDefaults, cleanText, sleeveDims, labelDims, layoutLabel,
+  buildSleeve, buildLabel, buildPlan, build3MF, makeZip, stlBinary,
+} from './geometry.js';
+
+const $ = s => document.querySelector(s);
+const KEY = 'pill-o-matic-3000.v1';
+const DEFAULT_FIL = [
+  { name: 'White', colour: '#FFFFFF' },
+  { name: 'Black', colour: '#000000' },
+  { name: 'Yellow', colour: '#F4EE2A' },
+  { name: 'Cyan', colour: '#0086D6' },
+];
+let uid = 1;
+const newMed = (name = '', bg = 0) => ({ id: uid++, name, tag: cleanText(name).slice(0, 3), auto: true, icon: 'none', bg, fg: 1, copies: 1 });
+const SAMPLE = [
+  { ...newMed('Metoprolol', 0), icon: 'am' },
+  { ...newMed('Lisinopril', 2), icon: 'pm' },
+  { ...newMed('Atorvastatin', 3), icon: 'none' },
+];
+
+let state = {
+  filaments: DEFAULT_FIL.map(f => ({ ...f })),
+  meds: SAMPLE,
+  printer: 'p1s', sleeves: 0, sleeveSlot: 0, iconSlot: -1,
+  bottle: 40, fit: 0.5, geom: {}, selected: null,
+};
+try {
+  const saved = JSON.parse(localStorage.getItem(KEY) || 'null');
+  if (saved && Array.isArray(saved.meds)) {
+    state = { ...state, ...saved };
+    state.meds.forEach(m => { m.id = uid++; });
+  }
+} catch (e) { /* ignore */ }
+if (!state.meds.find(m => m.id === state.selected)) state.selected = state.meds[0]?.id ?? null;
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) { /* private mode */ } };
+const geom = () => withDefaults(state.geom);
+const geomOpts = () => state.geom;
+
+// ───────── colors ─────────
+const lum = hex => {
+  const c = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16) / 255).map(v => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
+  return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+};
+const contrast = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); };
+const colour = i => state.filaments[i]?.colour || '#888888';
+
+// ───────── AMS slots ─────────
+function renderAMS() {
+  const box = $('#ams');
+  box.innerHTML = '';
+  state.filaments.forEach((f, i) => {
+    const d = document.createElement('div');
+    d.className = 'slot';
+    d.innerHTML = `<div class="hd">SLOT ${i + 1}</div><div class="in"><input type="color" aria-label="Slot ${i + 1} color"><input type="text" aria-label="Slot ${i + 1} name" maxlength="16"></div>`;
+    const [c, n] = d.querySelectorAll('input');
+    c.value = f.colour.toLowerCase(); n.value = f.name;
+    c.addEventListener('input', () => { f.colour = c.value.toUpperCase(); changed(true); });
+    n.addEventListener('input', () => { f.name = n.value || `Slot ${i + 1}`; changed(true); });
+    box.appendChild(d);
+  });
+}
+
+function swatches(container, value, onPick, { allowNone = null } = {}) {
+  container.querySelectorAll('.sw, .sw-none').forEach(e => e.remove());
+  if (allowNone) {
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'btn ghost sw-none'; b.style.padding = '8px';
+    b.textContent = allowNone; b.setAttribute('aria-pressed', String(value === -1));
+    if (value === -1) b.style.outline = '3px solid var(--yellow)';
+    b.addEventListener('click', e => { e.stopPropagation(); onPick(-1); });
+    container.appendChild(b);
+  }
+  state.filaments.forEach((f, i) => {
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'sw'; b.style.background = f.colour;
+    b.title = `Slot ${i + 1}: ${f.name}`; b.setAttribute('aria-label', `Slot ${i + 1}: ${f.name}`);
+    b.setAttribute('aria-pressed', String(i === value));
+    b.addEventListener('click', e => { e.stopPropagation(); onPick(i); });
+    container.appendChild(b);
+  });
+}
+
+// ───────── label thumbnails ─────────
+function drawThumb(cv, med) {
+  const g = geom(), { Lh, faceHalf } = labelDims(g);
+  const lay = layoutLabel(med.tag, med.icon, g);
+  const dpr = Math.min(2, window.devicePixelRatio || 1);
+  const W = 300, H = Math.round(W * Lh / (2 * faceHalf));
+  cv.width = W * dpr; cv.height = H * dpr;
+  const ctx = cv.getContext('2d');
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.fillStyle = colour(med.bg); ctx.fillRect(0, 0, W, H);
+  const s = W / (2 * faceHalf);
+  const iconCol = state.iconSlot >= 0 ? colour(state.iconSlot) : colour(med.fg);
+  for (const sh of lay.shapes) {
+    ctx.beginPath();
+    for (const loop of [sh.outer, ...sh.holes]) loop.forEach(([x, y], i) => ctx[i ? 'lineTo' : 'moveTo']((x + faceHalf) * s, (Lh - y) * s));
+    ctx.closePath();
+    ctx.fillStyle = sh.kind === 'icon' ? iconCol : colour(med.fg);
+    ctx.fill('evenodd');
+  }
+  // the pull tab sticks out above the sleeve
+  ctx.strokeStyle = 'rgba(0,0,0,.25)'; ctx.setLineDash([4, 4]);
+  ctx.beginPath(); ctx.moveTo(0, g.tab * s); ctx.lineTo(W, g.tab * s); ctx.stroke();
+  return lay;
+}
+
+// ───────── med list ─────────
+function renderMeds() {
+  const box = $('#meds');
+  box.innerHTML = '';
+  for (const m of state.meds) {
+    const row = document.createElement('div');
+    row.className = 'med' + (m.id === state.selected ? ' sel' : '');
+    row.innerHTML = `
+      <canvas aria-hidden="true"></canvas>
+      <label class="f name">Medication<input type="text" maxlength="40" placeholder="e.g. Metoprolol"></label>
+      <label class="f tag">Label<input type="text" maxlength="4" placeholder="MET"></label>
+      <label class="f icon">Icon<select>${Object.entries(ICONS).map(([k, v]) => `<option value="${k}">${v}</option>`).join('')}</select></label>
+      <label class="f copies">Copies<input type="number" min="1" max="50" step="1"></label>
+      <div class="sw-group base"><span class="lbl">Base</span></div>
+      <div class="sw-group fgc"><span class="lbl">Letters</span></div>
+      <button class="iconbtn del" type="button" aria-label="Remove">✕</button>`;
+    const cv = row.querySelector('canvas');
+    const [name, tag, copies] = [row.querySelector('.name input'), row.querySelector('.tag input'), row.querySelector('.copies input')];
+    const icon = row.querySelector('.icon select');
+    name.value = m.name; tag.value = m.tag; copies.value = m.copies; icon.value = m.icon;
+    const redraw = () => { drawThumb(cv, m); };
+    name.addEventListener('input', () => {
+      m.name = name.value;
+      if (m.auto) { m.tag = cleanText(m.name).slice(0, 3); tag.value = m.tag; }
+      redraw(); changed();
+    });
+    tag.addEventListener('input', () => {
+      const v = cleanText(tag.value);
+      if (tag.value.toUpperCase() !== v) tag.value = v;
+      m.tag = v; m.auto = v === cleanText(m.name).slice(0, 3);
+      redraw(); changed();
+    });
+    icon.addEventListener('change', () => { m.icon = icon.value; redraw(); changed(); });
+    copies.addEventListener('input', () => { m.copies = Math.max(1, Math.min(50, parseInt(copies.value, 10) || 1)); changed(); });
+    const paint = () => {
+      swatches(row.querySelector('.base'), m.bg, i => { m.bg = i; paint(); redraw(); changed(); });
+      swatches(row.querySelector('.fgc'), m.fg, i => { m.fg = i; paint(); redraw(); changed(); });
+    };
+    paint();
+    row.querySelector('.del').addEventListener('click', e => {
+      e.stopPropagation();
+      state.meds = state.meds.filter(x => x !== m);
+      if (state.selected === m.id) state.selected = state.meds[0]?.id ?? null;
+      renderMeds(); changed();
+    });
+    row.addEventListener('focusin', () => select(m.id, row));
+    row.addEventListener('click', () => select(m.id, row));
+    box.appendChild(row);
+    redraw();
+  }
+}
+function select(id, row) {
+  if (state.selected === id) return;
+  state.selected = id;
+  document.querySelectorAll('.med.sel').forEach(e => e.classList.remove('sel'));
+  row.classList.add('sel');
+  schedulePreview(); save();
+}
+
+function alerts() {
+  const out = [];
+  const g = geom();
+  const counts = new Map();
+  for (const m of state.meds) if (m.tag) counts.set(m.tag, (counts.get(m.tag) || []).concat(m));
+  for (const [tag, list] of counts) {
+    if (list.length > 1) {
+      const names = list.map(m => m.name || '(no name)').join(' and ');
+      const sameLook = list.every(m => m.bg === list[0].bg && m.icon === list[0].icon && m.fg === list[0].fg);
+      out.push(`"${tag}" is used for ${names}.${sameLook ? ' They look identical: use 4 letters or a different base color.' : ' They differ by color or icon, but 4 letters is clearer.'}`);
+    }
+  }
+  for (const m of state.meds) {
+    if (!m.tag && m.icon === 'none') continue;
+    const c = contrast(colour(m.bg), colour(m.fg));
+    if (c < 4.5) out.push(`${m.tag || m.name}: ${state.filaments[m.fg].name} letters on ${state.filaments[m.bg].name} are hard to read (contrast ${c.toFixed(1)}:1). Black on white or yellow is best.`);
+    const cap = layoutLabel(m.tag, m.icon, g).cap;
+    if (m.tag && cap < 8) out.push(`${m.tag}: the letters are only ${cap.toFixed(1)} mm tall. Try 3 letters, or drop the icon.`);
+  }
+  const ul = $('#alerts');
+  ul.innerHTML = '';
+  if (!out.length && state.meds.length) { const li = document.createElement('li'); li.className = 'good'; li.textContent = 'All labels look easy to read.'; ul.appendChild(li); }
+  for (const t of out) { const li = document.createElement('li'); li.textContent = t; ul.appendChild(li); }
+}
+
+// ───────── output settings ─────────
+function renderOutput() {
+  const sel = $('#printer');
+  sel.innerHTML = Object.entries(PRINTERS).map(([k, p]) => `<option value="${k}">${p.label}</option>`).join('');
+  sel.value = state.printer;
+  $('#sleeves').value = state.sleeves;
+  $('#bottle').value = state.bottle; $('#fit').value = state.fit;
+  const paint = () => {
+    swatches($('#sleeve-color'), state.sleeveSlot, i => { state.sleeveSlot = i; paint(); changed(); });
+    swatches($('#icon-color'), state.iconSlot, i => { state.iconSlot = i; paint(); renderMeds(); changed(); }, { allowNone: 'SAME AS LETTERS' });
+  };
+  paint();
+  document.querySelectorAll('[data-geom]').forEach(inp => {
+    const k = inp.dataset.geom;
+    inp.value = state.geom[k] ?? DEFAULTS[k];
+  });
+}
+$('#printer').addEventListener('change', e => { state.printer = e.target.value; changed(); });
+$('#sleeves').addEventListener('input', e => { state.sleeves = Math.max(0, Math.min(100, parseInt(e.target.value, 10) || 0)); changed(); });
+$('#bottle').addEventListener('input', e => { state.bottle = +e.target.value || 40; changed(); });
+$('#fit').addEventListener('input', e => { state.fit = Number.isFinite(+e.target.value) ? +e.target.value : 0.5; changed(); });
+document.querySelectorAll('[data-geom]').forEach(inp => inp.addEventListener('input', () => {
+  const k = inp.dataset.geom, v = parseFloat(inp.value);
+  if (Number.isFinite(v) && v !== DEFAULTS[k]) state.geom[k] = v; else delete state.geom[k];
+  renderMeds(); changed();
+}));
+$('#reset-adv').addEventListener('click', () => { state.geom = {}; renderOutput(); renderMeds(); changed(); });
+$('#add').addEventListener('click', () => {
+  const m = newMed('', 0);
+  state.meds.push(m); state.selected = m.id;
+  renderMeds(); changed();
+  const rows = document.querySelectorAll('.med');
+  rows[rows.length - 1]?.querySelector('.name input')?.focus();
+});
+$('#clear').addEventListener('click', () => {
+  if (!confirm('Remove every med from the list?')) return;
+  state.meds = []; state.selected = null; renderMeds(); changed();
+});
+
+let paletteTimer = 0;
+function changed(palette = false) {
+  save(); alerts(); schedulePreview(); summarize();
+  if (palette) { clearTimeout(paletteTimer); paletteTimer = setTimeout(() => { renderMeds(); renderOutput(); }, 120); }
+}
+
+// ───────── plan summary ─────────
+const planInput = () => ({
+  labels: state.meds.map(m => ({ name: m.name, text: m.tag, icon: m.icon, bg: m.bg, fg: m.fg, copies: m.copies })),
+  opts: {
+    printer: state.printer, filaments: state.filaments, iconSlot: state.iconSlot,
+    sleeves: { count: state.sleeves, slot: state.sleeveSlot, bottle: state.bottle, fit: state.fit },
+    geom: geomOpts(),
+  },
+});
+let sumTimer = 0;
+function summarize() {
+  clearTimeout(sumTimer);
+  sumTimer = setTimeout(() => {
+    const ul = $('#plates');
+    ul.innerHTML = '';
+    try {
+      const { labels, opts } = planInput();
+      const plan = buildPlan(labels, opts);
+      if (!plan.plates.length) { ul.innerHTML = '<li class="muted">Nothing to print yet: add a med above.</li>'; return; }
+      plan.plates.forEach((p, i) => {
+        const li = document.createElement('li');
+        const ext = p.items[0].obj.extruder - 1;
+        li.innerHTML = `<span class="chip" style="background:${colour(ext)}"></span><span>PLATE ${i + 1}: ${p.name} <span class="muted">· ${p.items.length} part${p.items.length > 1 ? 's' : ''}</span></span>`;
+        ul.appendChild(li);
+      });
+    } catch (e) { ul.innerHTML = `<li class="muted">${e.message}</li>`; }
+  }, 200);
+}
+
+// ───────── downloads ─────────
+const safe = s => (s || 'label').replace(/[^A-Za-z0-9-]+/g, '_');
+function saveBlob(parts, name, type) {
+  const url = URL.createObjectURL(new Blob(parts, { type }));
+  const a = document.createElement('a');
+  a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 4000);
+}
+const status = (t, err = false) => { const s = $('#status'); s.textContent = t; s.classList.toggle('err', err); };
+
+$('#dl-sleeve').addEventListener('click', () => {
+  try {
+    const mesh = buildSleeve({ ...geomOpts(), bottle: state.bottle, fit: state.fit });
+    saveBlob([stlBinary(mesh, `Pill-O-Matic sleeve ${state.bottle} mm`)], `pill-o-matic-sleeve-${state.bottle}mm.stl`, 'model/stl');
+  } catch (e) { alert('Could not make that sleeve: ' + e.message); }
+});
+
+$('#dl-3mf').addEventListener('click', async e => {
+  const btn = e.currentTarget;
+  try {
+    btn.disabled = true; status('BUILDING .3MF…');
+    const { labels, opts } = planInput();
+    const plan = buildPlan(labels, opts);
+    if (!plan.plates.length) { status('Nothing to print yet: add a med first.', true); return; }
+    plan.description = 'Generated by Pill-O-Matic 3000';
+    const parts = await build3MF(plan, state.filaments.map(f => f.colour), 'Pill bottle labels', p => status(`BUILDING .3MF… ${Math.round(p * 100)}%`));
+    saveBlob(parts, 'pill-labels.3mf', 'model/3mf');
+    status(`DONE: ${plan.plates.length} plate${plan.plates.length > 1 ? 's' : ''}. Open it in Bambu Studio and match the filaments to the AMS slots.` + (plan.warnings.length ? ' ' + plan.warnings.join(' ') : ''));
+  } catch (err) { console.error(err); status('ERROR: ' + err.message, true); }
+  finally { btn.disabled = false; }
+});
+
+$('#dl-zip').addEventListener('click', async e => {
+  const btn = e.currentTarget;
+  try {
+    btn.disabled = true; status('BUILDING ZIP…');
+    const g = geomOpts(), entries = [], seen = new Set();
+    let readme = 'PILL-O-MATIC 3000 labels\r\n\r\nEach label is two or three STLs that share one origin. Load them as ONE object\r\n(Bambu Studio / Orca: select all files, answer "Yes" to "load as a single object\r\nwith multiple parts"), then give each part its filament:\r\n\r\n';
+    for (const m of state.meds) {
+      if (!m.tag && m.icon === 'none') continue;
+      const key = [m.tag, m.icon].join('|');
+      if (seen.has(key)) continue;
+      seen.add(key);
+      const L = buildLabel(m.tag, m.icon, g), base = safe(`${m.tag || 'icon'}-${m.icon}`);
+      entries.push({ name: `${base}-base.stl`, data: stlBinary(L.body) });
+      if (L.text) entries.push({ name: `${base}-letters.stl`, data: stlBinary(L.text) });
+      if (L.icons) entries.push({ name: `${base}-icon.stl`, data: stlBinary(L.icons) });
+      readme += `  ${base}: base = ${state.filaments[m.bg].name}, letters = ${state.filaments[m.fg].name}${L.icons ? ', icon = ' + (state.iconSlot >= 0 ? state.filaments[state.iconSlot].name : state.filaments[m.fg].name) : ''}\r\n`;
+    }
+    const sleeve = buildSleeve({ ...g, bottle: state.bottle, fit: state.fit });
+    entries.push({ name: `sleeve-${state.bottle}mm.stl`, data: stlBinary(sleeve) });
+    readme += `\r\nsleeve-${state.bottle}mm.stl: print standing up, no supports.\r\n`;
+    entries.push({ name: 'README.txt', data: new TextEncoder().encode(readme) });
+    const parts = await makeZip(entries);
+    saveBlob(parts, 'pill-labels-stl.zip', 'application/zip');
+    status('DONE: STL zip saved.');
+  } catch (err) { console.error(err); status('ERROR: ' + err.message, true); }
+  finally { btn.disabled = false; }
+});
+
+// ───────── 3D preview ─────────
+const stage = $('#stage');
+const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
+stage.appendChild(renderer.domElement);
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(35, 1, 1, 2000);
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true; controls.autoRotate = true; controls.autoRotateSpeed = 1.2;
+controls.addEventListener('start', () => { controls.autoRotate = false; });
+scene.add(new THREE.HemisphereLight(0xd9ccff, 0x2a0a40, 1.4));
+const key = new THREE.DirectionalLight(0xffffff, 2.2); key.position.set(60, 120, 140); scene.add(key);
+const rim = new THREE.DirectionalLight(0xff2a6d, 1.4); rim.position.set(-120, 60, -80); scene.add(rim);
+const fill = new THREE.DirectionalLight(0x05d9e8, 0.8); fill.position.set(120, 20, -60); scene.add(fill);
+const grid = new THREE.GridHelper(400, 20, 0xff2a6d, 0x5a1a7a); scene.add(grid);
+const world = new THREE.Group(); scene.add(world);
+let view = 'bottle';
+
+function toGeometry(mesh, f) {
+  const P = mesh.pos, T = mesh.tri, arr = new Float32Array(T.length * 3);
+  for (let i = 0; i < T.length; i++) {
+    const j = T[i] * 3;
+    const v = f ? f(P[j], P[j + 1], P[j + 2]) : [P[j], P[j + 1], P[j + 2]];
+    arr[i * 3] = v[0]; arr[i * 3 + 1] = v[1]; arr[i * 3 + 2] = v[2];
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.BufferAttribute(arr, 3));
+  g.computeVertexNormals();
+  return g;
+}
+const mat = (hex, extra = {}) => new THREE.MeshStandardMaterial({ color: new THREE.Color(hex), roughness: 0.55, metalness: 0.02, ...extra });
+
+function clearWorld() {
+  world.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material) o.material.dispose(); });
+  world.clear();
+}
+
+let previewTimer = 0, lastFrame = '';
+function schedulePreview() { clearTimeout(previewTimer); previewTimer = setTimeout(buildPreview, 120); }
+function buildPreview() {
+  const med = state.meds.find(m => m.id === state.selected);
+  const g = geom();
+  clearWorld();
+  const hud = [];
+  // Z-up model space → Y-up world; label face toward the camera (+Z)
+  const holder = new THREE.Group();
+  holder.rotation.set(-Math.PI / 2, 0, Math.PI);
+  world.add(holder);
+  let L = null;
+  if (med && (med.tag || med.icon !== 'none')) L = buildLabel(med.tag, med.icon, state.geom);
+  const iconCol = med ? (state.iconSlot >= 0 ? colour(state.iconSlot) : colour(med.fg)) : '#000';
+  if (view === 'bottle') {
+    let sleeve;
+    try { sleeve = buildSleeve({ ...state.geom, bottle: state.bottle, fit: state.fit }); }
+    catch (e) { $('#hud').textContent = 'SLEEVE ERROR: ' + e.message; return; }
+    const d = sleeveDims({ ...state.geom, bottle: state.bottle, fit: state.fit });
+    const z0 = 6;
+    const lift = (x, y, z) => [x, y, z + z0];
+    holder.add(new THREE.Mesh(toGeometry(sleeve, lift), mat(colour(state.sleeveSlot))));
+    if (L) {
+      // label frame → sleeve frame: x → −X, height → Z (sitting on the stop), thickness → Y (back on the slot floor)
+      const f = (x, y, z) => [-x, d.yb + z, z0 + g.stop + y];
+      holder.add(new THREE.Mesh(toGeometry(L.body, f), mat(colour(med.bg))));
+      if (L.text) holder.add(new THREE.Mesh(toGeometry(L.text, f), mat(colour(med.fg))));
+      if (L.icons) holder.add(new THREE.Mesh(toGeometry(L.icons, f), mat(iconCol)));
+    }
+    // amber vial with a white cap
+    const br = state.bottle / 2, bh = 72;
+    const vial = new THREE.Mesh(new THREE.CylinderGeometry(br, br * 0.975, bh, 96, 1, true),
+      new THREE.MeshPhysicalMaterial({ color: 0xc96a12, roughness: 0.15, transparent: true, opacity: 0.55, side: THREE.DoubleSide }));
+    vial.position.y = bh / 2;
+    world.add(vial);
+    const floor = new THREE.Mesh(new THREE.CircleGeometry(br * 0.975, 64), new THREE.MeshStandardMaterial({ color: 0x7a3c08, transparent: true, opacity: 0.7 }));
+    floor.rotation.x = -Math.PI / 2; floor.position.y = 0.3; world.add(floor);
+    const cap = new THREE.Mesh(new THREE.CylinderGeometry(br + 1.6, br + 1.6, 15, 72), mat('#f4f1ea', { roughness: 0.7 }));
+    cap.position.y = bh + 6; world.add(cap);
+    for (let k = 0; k < 36; k++) {
+      const rib = new THREE.Mesh(new THREE.BoxGeometry(1, 13, 1), mat('#e6e1d6'));
+      const a = k / 36 * Math.PI * 2;
+      rib.position.set(Math.cos(a) * (br + 1.8), bh + 6, Math.sin(a) * (br + 1.8)); world.add(rib);
+    }
+    // pills!
+    const pillMat = mat('#ffffff', { roughness: 0.4 }), pillMat2 = mat('#ff9ec4', { roughness: 0.4 });
+    for (let k = 0; k < 14; k++) {
+      const p = new THREE.Mesh(new THREE.CapsuleGeometry(2.6, 6, 4, 10), k % 3 ? pillMat : pillMat2);
+      const a = k * 2.4, rr = (k % 4) * 3.8;
+      p.position.set(Math.cos(a) * rr, 3 + Math.floor(k / 5) * 5, Math.sin(a) * rr);
+      p.rotation.set(Math.PI / 2, a, k);
+      world.add(p);
+    }
+    grid.position.y = 0;
+    if (lastFrame !== 'bottle') { camera.position.set(0, 70, 190); controls.target.set(0, 32, 0); lastFrame = 'bottle'; }
+    hud.push(`VIAL <b>${state.bottle} MM</b>`);
+  } else {
+    if (L) {
+      const f = (x, y, z) => [x, y - labelDims(g).Lh / 2, z];
+      holder.rotation.set(-Math.PI / 2, 0, 0);
+      holder.add(new THREE.Mesh(toGeometry(L.body, f), mat(colour(med.bg))));
+      if (L.text) holder.add(new THREE.Mesh(toGeometry(L.text, f), mat(colour(med.fg))));
+      if (L.icons) holder.add(new THREE.Mesh(toGeometry(L.icons, f), mat(iconCol)));
+    }
+    grid.position.y = -0.01;
+    if (lastFrame !== 'print') { camera.position.set(0, 55, 60); controls.target.set(0, 0, 0); lastFrame = 'print'; }
+    hud.push('LABEL <b>FACE UP</b> ON THE BED');
+  }
+  hud.unshift(med ? `MED <b>${(med.tag || '—')}</b>${med.name ? ' · ' + med.name.toUpperCase().slice(0, 18) : ''}` : 'NO MED SELECTED');
+  $('#hud').innerHTML = hud.join('<br>');
+  // stats
+  const st = $('#stats');
+  const ld = labelDims(g), sd = sleeveDims({ ...state.geom, bottle: state.bottle, fit: state.fit });
+  const rows = [
+    ['Letter height', L ? `${L.layout.cap.toFixed(1)} mm` : '—'],
+    ['Label size', `${g.labelW} × ${ld.Lh.toFixed(1)} × ${(g.labelT + g.textH).toFixed(1)} mm`],
+    ['Sleeve inside', `${(2 * sd.r).toFixed(2)} mm`],
+    ['Sleeve outside', `${(2 * Math.max(sd.R, sd.P)).toFixed(1)} × ${(sd.yf + sd.R).toFixed(1)} × ${g.height} mm`],
+  ];
+  st.innerHTML = rows.map(([a, b]) => `<dt>${a}</dt><dd>${b}</dd>`).join('');
+}
+
+document.querySelectorAll('.seg button').forEach(b => b.addEventListener('click', () => {
+  view = b.dataset.view;
+  document.querySelectorAll('.seg button').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
+  controls.autoRotate = true;
+  buildPreview();
+}));
+
+function resize() {
+  const w = stage.clientWidth, h = stage.clientHeight;
+  renderer.setSize(w, h, false);
+  camera.aspect = w / h; camera.updateProjectionMatrix();
+}
+new ResizeObserver(resize).observe(stage);
+resize();
+const reduce = window.matchMedia('(prefers-reduced-motion: reduce)');
+if (reduce.matches) controls.autoRotate = false;
+renderer.setAnimationLoop(() => { controls.update(); renderer.render(scene, camera); });
+
+// ───────── go ─────────
+renderAMS(); renderOutput(); renderMeds(); alerts(); summarize(); buildPreview();
+</script>
+</body>
+</html>
