@@ -1,0 +1,1977 @@
+<!DOCTYPE html>
+<!--
+  Noodle Lab — generative pen-plotter art (Noodles + Rings). Single file, no dependencies.
+  Noodles is a browser port of github.com/cadin/generative-noodles (Unlicense).
+
+  Deploy: drop this file in your GitHub Pages repo and push.
+
+  SECURITY NOTE: the Content-Security-Policy below allows ONLY the exact <style> and
+  <script> blocks in this file, by SHA-256 hash. If you edit either block, the browser
+  will block it until you update the matching hash. The DevTools console prints the
+  new hash for you ("...Either the 'unsafe-inline' keyword, a hash ('sha256-...')...").
+  Copy that value into the CSP meta tag.
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy"
+      content="default-src 'none'; script-src 'sha256-T09NpPCBbFgDvN0emfM6rS0fL2Ze/Gc+1CKQXYEoc9w='; style-src 'sha256-D3xsD5C8IR9apFCWbCzXbQUb59zhgMhNWmPpON45KAc='; img-src blob: data:; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<title>Noodle Lab — generative plotter art</title>
+<meta name="description" content="Generative pen-plotter art in the browser: grid noodles and Perlin tree rings, exported as true-size, layered SVG.">
+<meta name="theme-color" content="#0b0d12">
+<meta property="og:title" content="Noodle Lab — generative plotter art">
+<meta property="og:description" content="Generate plot-ready SVG noodles and tree rings right in your browser.">
+<meta property="og:type" content="website">
+<link rel="icon" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAzMiAzMiI+PHJlY3Qgd2lkdGg9IjMyIiBoZWlnaHQ9IjMyIiByeD0iNiIgZmlsbD0iIzE0MTYxYSIvPjxwYXRoIGQ9Ik03IDI1VjE0YTYgNiAwIDAgMSAxMiAwdjRhMyAzIDAgMCAwIDYgMFY3IiBmaWxsPSJub25lIiBzdHJva2U9IiNmNWE2MjMiIHN0cm9rZS13aWR0aD0iNSIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIi8+PHBhdGggZD0iTTcgMjVWMTRhNiA2IDAgMCAxIDEyIDB2NGEzIDMgMCAwIDAgNiAwVjciIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzE0MTYxYSIgc3Ryb2tlLXdpZHRoPSIxLjYiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIvPjwvc3ZnPg==" type="image/svg+xml">
+<style>
+/* Noodle Lab styles */
+:root{
+  --bg:#14161a; --panel:#1c1f26; --panel2:#242833; --text:#e6e8ee; --dim:#8b91a0;
+  --accent:#f5a623; --line:#333846;
+}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{display:flex;flex-direction:column;background:var(--bg);color:var(--text);
+     font:14px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+/* ---------- tab bar ---------- */
+#tabbar{display:flex;gap:6px;background:#0b0d12;border-bottom:1px solid #22262f;
+        padding:6px 10px 0;flex:none}
+.tabbtn{border:none;background:#161920;color:#8b91a0;padding:8px 20px;
+        border-radius:8px 8px 0 0;cursor:pointer;font-weight:700;
+        letter-spacing:1px;font-size:12px}
+.tabbtn.active{color:var(--accent);background:var(--panel)}
+.tabbtn.rings.active{color:#3e5c40;background:#f2ead8}
+.tabpane{display:flex;flex:1;min-height:0;width:100%}
+/* ---------- sidebar ---------- */
+#panel{width:290px;min-width:290px;height:100%;overflow-y:auto;background:var(--panel);
+       border-right:1px solid var(--line);padding:14px 16px 40px}
+#panel h1{font-size:17px;margin:2px 0 2px;color:var(--accent);letter-spacing:.5px}
+#panel .sub{font-size:11px;color:var(--dim);margin-bottom:12px}
+details{border-top:1px solid var(--line);padding:8px 0}
+summary{cursor:pointer;font-weight:600;font-size:12px;text-transform:uppercase;
+        letter-spacing:1px;color:var(--dim);user-select:none;padding:4px 0}
+summary:hover{color:var(--text)}
+.row{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:8px 0}
+.row label{flex:1;color:var(--text);font-size:13px}
+.row .val{color:var(--accent);font-size:12px;min-width:34px;text-align:right}
+input[type=number]{width:70px;background:var(--panel2);color:var(--text);
+  border:1px solid var(--line);border-radius:6px;padding:4px 6px;font-size:13px}
+input[type=range]{width:120px;accent-color:var(--accent)}
+#gwS,#ghS{width:80px}
+#gw,#gh{width:52px}
+input[type=checkbox]{accent-color:var(--accent);width:16px;height:16px}
+select{background:var(--panel2);color:var(--text);border:1px solid var(--line);
+  border-radius:6px;padding:4px 6px;font-size:13px}
+button{cursor:pointer;border:none;border-radius:8px;padding:9px 12px;font-size:14px;font-weight:600}
+#regen{width:100%;background:var(--accent);color:#14161a;margin:12px 0 6px}
+#regen:hover{filter:brightness(1.1)}
+#save{width:100%;background:var(--panel2);color:var(--text);border:1px solid var(--line)}
+#save:hover{background:#2c3140}
+.mini{background:var(--panel2);color:var(--dim);border:1px solid var(--line);
+      font-size:12px;padding:5px 8px;font-weight:400}
+.mini:hover{color:var(--text)}
+.hint{font-size:11px;color:var(--dim);margin-top:10px;line-height:1.6}
+.hint b{color:var(--text);background:var(--panel2);border:1px solid var(--line);
+        border-radius:4px;padding:0 5px;font-family:monospace}
+/* ---------- stage ---------- */
+#stage{flex:1;display:flex;align-items:center;justify-content:center;
+       padding:18px;min-width:0;height:100%}
+#svg{background:#fff;box-shadow:0 8px 30px rgba(0,0,0,.55);border-radius:2px;
+     max-width:100%;max-height:100%}
+#svg.blackoutMode{cursor:crosshair;outline:2px dashed var(--accent)}
+#svg.editMode{cursor:pointer;outline:2px dashed #2ecc71}
+.gset{display:flex;align-items:center;gap:5px;margin:6px 0;flex-wrap:wrap}
+.gset .lbl{font-size:11px;color:var(--dim);min-width:32px}
+.gset .missing{color:#e06c6c;border-color:#e06c6c}
+.gridline{stroke:#c9d2e0;stroke-width:1;vector-effect:non-scaling-stroke}
+.blockcell{fill:#39404f;opacity:.85}
+#badge{position:fixed;right:14px;bottom:10px;font-size:11px;color:var(--dim)}
+
+/* ================= RINGS tab — birch botanical ================= */
+#tab-rings{--bg:#e9e2cf;--panel:#f2ead8;--panel2:#e5dbc2;--text:#37412f;
+           --dim:#8b8a70;--accent:#3e5c40;--line:#d4c9a8;
+           background:linear-gradient(180deg,#efe8d5,#ddd3b8)}
+#rgpanel{width:290px;min-width:290px;height:100%;overflow-y:auto;
+         background:#f2ead8;border-right:2px solid #3e5c40;
+         padding:14px 16px 40px;color:#37412f;
+         font-family:Georgia,"Palatino Linotype",serif}
+#rgpanel h1{font-size:22px;margin:2px 0 0;color:#3e5c40;letter-spacing:6px;
+            font-weight:400;font-variant:small-caps}
+.subrings{font-size:10px;color:#8b8a70;letter-spacing:2px;margin:3px 0 12px;
+          padding-bottom:8px;border-bottom:1px dashed #3e5c40}
+#rgregen{width:100%;border:none;border-radius:6px;padding:10px;cursor:pointer;
+         font-weight:700;letter-spacing:2px;color:#f2ead8;background:#3e5c40;
+         font-family:inherit;margin:6px 0}
+#rgregen:hover{background:#2f4632}
+#rgsave{width:100%;border:2px solid #8a4b2f;border-radius:6px;padding:8px;
+        color:#8a4b2f;background:transparent;letter-spacing:2px;cursor:pointer;
+        font-weight:700;font-family:inherit}
+#rgsave:hover{background:#efe0d2}
+#tab-rings .mini{border-radius:6px;background:#e5dbc2;color:#6f6a50;
+                 border:1px solid #d4c9a8}
+#tab-rings input[type=range]{accent-color:#3e5c40}
+#tab-rings .val{color:#3e5c40;font-weight:700}
+#tab-rings input[type=number],#tab-rings select{background:#fbf6e9;
+      color:#37412f;border:1px solid #d4c9a8;border-radius:6px}
+#rgstage{flex:1;display:flex;align-items:center;justify-content:center;
+         padding:18px;min-width:0;height:100%}
+#rgsvg{background:#faf6ea;border-radius:3px;max-width:100%;max-height:100%;
+       box-shadow:0 14px 40px rgba(55,65,47,.4)}
+#rgbadge{position:fixed;right:14px;bottom:10px;font-size:11px;color:#8b8a70;
+         font-family:Georgia,serif}
+
+/* ---------- shell additions ---------- */
+[hidden]{display:none !important}
+#tabbar{align-items:flex-end}
+#tabbar .tablist{display:flex;gap:6px}
+#tabbar .spacer{flex:1}
+.toplink{color:#8b91a0;font-size:12px;text-decoration:none;padding:8px 10px;letter-spacing:.5px}
+.toplink:hover,.toplink:focus-visible{color:var(--accent)}
+.tabbtn:focus-visible,button:focus-visible,select:focus-visible,input:focus-visible,summary:focus-visible{
+  outline:2px solid var(--accent);outline-offset:2px}
+.kh{opacity:.6;font-weight:400}
+.dim{color:var(--dim)}
+.row.tight{margin-top:6px}
+.hint.tight{margin-top:4px}
+.grow{flex:1}
+.fname{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+noscript p{padding:40px;text-align:center}
+
+/* ---------- small screens: stack sidebar above the canvas ---------- */
+@media (max-width: 820px){
+  html,body{height:auto;min-height:100%}
+  #tabbar{overflow-x:auto}
+  .tabpane{flex-direction:column}
+  #panel,#rgpanel{width:100%;min-width:0;height:auto;border-right:none;
+                  border-bottom:1px solid var(--line);padding-bottom:16px}
+  #stage,#rgstage{height:75vh;padding:10px}
+  #badge,#rgbadge{position:static;padding:6px 12px;text-align:right}
+}
+@media (prefers-reduced-motion: reduce){ *{transition:none !important} }
+
+</style>
+</head>
+<body>
+<noscript><p>Noodle Lab needs JavaScript to generate artwork.</p></noscript>
+
+<nav id="tabbar" aria-label="Noodle Lab">
+  <div role="tablist" aria-label="Generators" class="tablist">
+    <button id="tabBtnNoodles" class="tabbtn active" role="tab" aria-controls="tab-noodles" aria-selected="true">NOODLES</button>
+    <button id="tabBtnRings" class="tabbtn rings" role="tab" aria-controls="tab-rings" aria-selected="false" tabindex="-1">RINGS</button>
+  </div>
+  <span class="spacer"></span>
+  <a class="toplink" href="/">← mrcactusjones</a>
+</nav>
+
+<div id="tab-noodles" class="tabpane" role="tabpanel" aria-labelledby="tabBtnNoodles">
+<aside id="panel">
+  <h1>Noodle Lab</h1>
+  <div class="sub">browser port of <a class="dim" href="https://github.com/cadin/generative-noodles" target="_blank" rel="noopener noreferrer">cadin/generative-noodles</a></div>
+
+  <button id="regen">↻ Regenerate <span class="kh">(R)</span></button>
+  <button id="save">⬇ Download SVG <span class="kh">(S)</span></button>
+  <div class="row tight">
+    <button class="mini grow" id="loadCfg">📂 load config / SVG (L)</button>
+    <button class="mini" id="savePng" title="download a PNG raster (300 dpi)">⬇ .png</button>
+    <button class="mini" id="saveCfg" title="download settings as .json">⬇ .json</button>
+    <button class="mini" id="resetAll" title="clear saved state and restore defaults">↺</button>
+  </div>
+  <input type="file" id="cfgPick" accept=".svg,.json,image/svg+xml,application/json" hidden>
+
+  <details open>
+    <summary>Paper</summary>
+    <div class="row"><label for="paperPreset">Preset</label>
+      <select id="paperPreset">
+        <option value="custom">Custom</option>
+        <option value="letter" selected>Letter</option>
+        <option value="a4">A4</option>
+        <option value="a5">A5</option>
+        <option value="a3">A3</option>
+        <option value="sq8">8″ square</option>
+        <option value="card">4×6 card</option>
+      </select>
+      <button class="mini" id="flipPaper" title="swap width and height">⇄</button>
+    </div>
+    <div class="row"><label for="pw">Width (in)</label><input type="number" id="pw" value="8.5" step="0.5" min="1" max="48"></div>
+    <div class="row"><label for="ph">Height (in)</label><input type="number" id="ph" value="11" step="0.5" min="1" max="48"></div>
+    <div class="row"><label for="margin">Margin (in)</label><input type="number" id="margin" value="0.5" step="0.1" min="0" max="5"></div>
+  </details>
+
+  <details open>
+    <summary>Grid</summary>
+    <div class="row"><label for="gwS">Columns</label>
+      <input type="range" id="gwS" min="2" max="256" step="1" value="12">
+      <input type="number" id="gw" aria-label="Columns" value="12" step="1" min="2" max="256"></div>
+    <div class="row"><label for="ghS">Rows</label>
+      <input type="range" id="ghS" min="2" max="256" step="1" value="16">
+      <input type="number" id="gh" aria-label="Rows" value="16" step="1" min="2" max="256"></div>
+    <div class="row"><label for="lockGrid">🔗 Lock cols &amp; rows (move in tandem)</label><input type="checkbox" id="lockGrid"></div>
+    <div class="row"><label for="showGrid">Show grid <span class="dim">(G)</span></label><input type="checkbox" id="showGrid"></div>
+    <div class="row"><label for="blackout">Block cells: click canvas <span class="dim">(X)</span></label><input type="checkbox" id="blackout"></div>
+    <div class="row"><button class="mini" id="clearBlocks">clear blocked cells</button></div>
+    <div class="row">
+      <button class="mini" id="loadMask">🖼 load mask (I)</button>
+      <button class="mini" id="clearMask">✕ mask</button>
+      <span class="val fname" id="maskName" aria-live="polite"></span>
+    </div>
+    <input type="file" id="maskPick" accept="image/*" hidden>
+  </details>
+
+  <details open>
+    <summary>Noodles</summary>
+    <div class="row"><label for="numNoodles">Count</label><input type="number" id="numNoodles" value="30" step="1" min="1" max="500"></div>
+    <div class="row"><label for="minLen">Min length</label><input type="number" id="minLen" value="3" step="1" min="1" max="99"></div>
+    <div class="row"><label for="maxLen">Max length</label><input type="number" id="maxLen" value="12" step="1" min="1" max="99"></div>
+    <div class="row"><label for="thick">Thickness</label><input type="range" id="thick" min="0.15" max="0.9" step="0.01" value="0.7"><span class="val" id="thickV">0.70</span></div>
+    <div class="row"><label for="curves">Curved</label><input type="checkbox" id="curves" checked></div>
+    <div class="row"><label for="overlaps">Allow overlaps</label><input type="checkbox" id="overlaps"></div>
+  </details>
+
+  <details open>
+    <summary>Decorations</summary>
+    <div class="row"><label for="jTwists">Twists</label><input type="checkbox" id="jTwists"></div>
+    <div class="row"><label for="jDensity">Density</label><input type="range" id="jDensity" min="0" max="1" step="0.05" value="0.3"><span class="val" id="jDensityV">0.30</span></div>
+  </details>
+
+  <details open>
+    <summary>End &amp; Joiner Graphics</summary>
+    <div class="row"><label for="bsGhost">👻 Ghost set</label><input type="checkbox" id="bsGhost" checked></div>
+    <div class="row"><label for="bsRings">◎ Rings set</label><input type="checkbox" id="bsRings"></div>
+    <div id="setsList"></div>
+    <div class="row"><button class="mini" id="addSet">＋ add graphic set</button></div>
+    <div class="row"><label for="randEnds">Randomize ends</label><input type="checkbox" id="randEnds"></div>
+    <div class="hint tight">Upload SVGs like the original: drawn
+      vertically, <b>viewBox width</b> = noodle width (edge to edge).
+      Head/tail: bottom of viewBox sits where the noodle ends.
+      Joiners: centered on the straight cell. No sets = built-in caps.
+      Only plain shapes are kept (path, line, polyline, polygon, rect,
+      circle, ellipse, g) — styles, text and scripts are stripped.</div>
+    <input type="file" id="filePick" accept=".svg,image/svg+xml" hidden>
+  </details>
+
+  <details open>
+    <summary>Path Edit</summary>
+    <div class="row"><label for="editMode">Edit mode <span class="dim">(P)</span></label><input type="checkbox" id="editMode"></div>
+    <div class="hint tight"><b>shift+click</b> a noodle to select
+      (green) · click an <i>end cell</i> to trim it · click a cell <i>next to an end</i>
+      to extend · click a <i>straight section</i> to cycle decorations ·
+      <b>⌫</b> deletes the selected noodle.</div>
+  </details>
+
+  <details open>
+    <summary>Pen</summary>
+    <div class="row"><label for="penMM">Stroke (mm)</label><input type="number" id="penMM" value="0.5" step="0.1" min="0.1" max="3"></div>
+    <div class="row"><label for="pens">Pens (colors)</label>
+      <select id="pens"><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option></select>
+    </div>
+    <div class="row"><label for="optOrder">Optimize plot order <span class="dim">(less travel)</span></label><input type="checkbox" id="optOrder" checked></div>
+    <div class="row"><label for="fills">Fill noodles <span class="dim">(screen/PNG)</span></label><input type="checkbox" id="fills"></div>
+    <div class="row"><label for="fillHue">Fill hue</label><input type="range" id="fillHue" min="0" max="360" step="1" value="200"><span class="val" id="fillHueV">200</span></div>
+  </details>
+
+  <details open>
+    <summary>Seed</summary>
+    <div class="row"><label for="seed">Seed</label><input type="number" id="seed" value="1" step="1"></div>
+    <div class="row"><label for="lockSeed">Lock seed</label><input type="checkbox" id="lockSeed"></div>
+  </details>
+
+  <div class="hint">
+    <b>R</b> regenerate &nbsp; <b>G</b> grid &nbsp; <b>X</b> block cells &nbsp; <b>P</b> path edit &nbsp; <b>I</b> mask &nbsp; <b>L</b> load config &nbsp; <b>S</b> save SVG<br>
+    Mask: dark image areas block cells (auto-reprocessed on grid changes).<br>
+    Every exported SVG embeds its full config — load it back later (<b>L</b>) to
+    restore that exact image, including path edits &amp; uploaded graphics.<br>
+    <b>Ctrl+Z</b>/<b>Ctrl+Shift+Z</b> undo/redo path edits. Everything autosaves
+    locally and restores when you reopen the page (↺ resets).<br>
+    Exports carry named Inkscape layers per pen, with paths ordered to
+    minimize plotter travel when "Optimize plot order" is on.<br>
+    Sliders, curves, decorations, pens, paper &amp; grid size update live.
+    Count, lengths, overlaps &amp; seed apply on Regenerate.
+    SVG exports at true size (inches) with stroke in mm — no fills, plotter ready.
+  </div>
+</aside>
+
+<main id="stage"><svg id="svg" role="img" aria-label="Noodles preview" xmlns="http://www.w3.org/2000/svg"></svg></main>
+</div><!-- /tab-noodles -->
+
+<div id="tab-rings" class="tabpane" role="tabpanel" aria-labelledby="tabBtnRings" hidden>
+  <aside id="rgpanel">
+    <h1>Rings</h1>
+    <div class="subrings">TREE RINGS ▸ NOISE THAT LOOPS THE LOOP</div>
+
+    <button id="rgregen">❋ Regenerate <span class="kh">(R)</span></button>
+    <button id="rgsave">⬇ Save SVG <span class="kh">(S)</span></button>
+    <div class="row tight">
+      <button class="mini grow" id="rgpng">⬇ .png</button>
+      <button class="mini" id="rgreset" title="reset rings tab">↺</button>
+    </div>
+
+    <details open>
+      <summary>Paper</summary>
+      <div class="row"><label for="rgpw">Width (in)</label><input type="number" id="rgpw" value="8.5" step="0.5" min="1" max="48"></div>
+      <div class="row"><label for="rgph">Height (in)</label><input type="number" id="rgph" value="11" step="0.5" min="1" max="48"></div>
+      <div class="row"><label for="rgmargin">Margin (in)</label><input type="number" id="rgmargin" value="0.8" step="0.1" min="0" max="5"></div>
+    </details>
+
+    <details open>
+      <summary>Growth</summary>
+      <div class="row"><label for="rgrings">Rings</label><input type="range" id="rgrings" min="8" max="120" step="1" value="48"><span class="val" id="rgringsV">48</span></div>
+      <div class="row"><label for="rgfreq">Waviness</label><input type="range" id="rgfreq" min="0.5" max="6" step="0.1" value="2"><span class="val" id="rgfreqV">2.0</span></div>
+      <div class="row"><label for="rgamp">Amplitude</label><input type="range" id="rgamp" min="0" max="0.6" step="0.02" value="0.22"><span class="val" id="rgampV">0.22</span></div>
+      <div class="row"><label for="rggrow">Wild outward</label><input type="range" id="rggrow" min="0" max="1" step="0.05" value="0.6"><span class="val" id="rggrowV">0.60</span></div>
+      <div class="row"><label for="rgdrift">Ring drift</label><input type="range" id="rgdrift" min="0.01" max="0.4" step="0.01" value="0.08"><span class="val" id="rgdriftV">0.08</span></div>
+      <div class="row"><label for="rgtwist">Twist</label><input type="range" id="rgtwist" min="-1" max="1" step="0.05" value="0.2"><span class="val" id="rgtwistV">0.20</span></div>
+      <div class="row"><label for="rgdetail">Fine detail</label><input type="range" id="rgdetail" min="0" max="1" step="0.05" value="0.3"><span class="val" id="rgdetailV">0.30</span></div>
+    </details>
+
+    <details open>
+      <summary>Pen</summary>
+      <div class="row"><label for="rgpens">Pens (cycled)</label>
+        <select id="rgpens"><option value="1" selected>1</option><option value="2">2</option><option value="3">3</option></select>
+      </div>
+      <div class="row"><label for="rgpen">Pen width (mm)</label><input type="number" id="rgpen" value="0.4" step="0.05" min="0.1" max="2"></div>
+    </details>
+
+    <details open>
+      <summary>Seed</summary>
+      <div class="row"><label for="rgseed">Seed</label><input type="number" id="rgseed" value="12" step="1"></div>
+      <div class="row"><label for="rglock">Lock seed</label><input type="checkbox" id="rglock"></div>
+    </details>
+
+    <div class="hint"><b>R</b> regenerate · <b>S</b> save SVG.
+      Concentric rings warped by Perlin noise sampled along a loop in
+      noise-space, so every ring closes seamlessly. Drift separates
+      neighboring rings, twist rotates each layer, and amplitude can grow
+      outward — smooth heartwood, wild bark.</div>
+  </aside>
+  <main id="rgstage"><svg id="rgsvg" role="img" aria-label="Tree rings preview" xmlns="http://www.w3.org/2000/svg"></svg></main>
+</div><!-- /tab-rings -->
+
+<div id="badge" aria-live="polite"></div>
+<div id="rgbadge" aria-live="polite" hidden></div>
+<script>
+/* Noodle Lab — shared utilities (loaded first).
+   Everything else hangs off the single global `NL`. */
+"use strict";
+
+window.NL = (() => {
+  const NL = { activeTab: "noodles" };
+
+  /* ---------- limits ---------- */
+  NL.MAX_TEXT_BYTES  = 10 * 1024 * 1024;   // config .json / exported .svg
+  NL.MAX_SVG_BYTES   = 2 * 1024 * 1024;    // uploaded head/tail/joiner graphic
+  NL.MAX_IMAGE_BYTES = 25 * 1024 * 1024;   // mask image
+
+  /* ---------- seeded RNG ---------- */
+  NL.mulberry32 = function(a){
+    return function(){
+      a |= 0; a = a + 0x6D2B79F5 | 0;
+      let t = Math.imul(a ^ a >>> 15, 1 | a);
+      t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+      return ((t ^ t >>> 14) >>> 0) / 4294967296;
+    };
+  };
+
+  /* ---------- number formatting / validation ---------- */
+  NL.fmt  = v => (Math.round(v * 100) / 100).toString();
+  NL.fmt3 = v => (Math.round(v * 1000) / 1000).toString();
+  NL.clamp = (v, lo, hi, def) => {
+    v = Number(v);
+    if (!Number.isFinite(v)) return def;
+    return Math.min(hi, Math.max(lo, v));
+  };
+  NL.clampInt = (v, lo, hi, def) => {
+    const c = NL.clamp(v, lo, hi, def);
+    return Number.isFinite(c) ? Math.round(c) : def;
+  };
+
+  /* ---------- UTF-8 safe base64 (format-compatible with older exports) ---------- */
+  NL.b64encode = str => {
+    const bytes = new TextEncoder().encode(str);
+    let bin = "";
+    for (let i = 0; i < bytes.length; i += 0x8000)
+      bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+    return btoa(bin);
+  };
+  NL.b64decode = b64 => {
+    const bin = atob(b64);
+    const bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    return new TextDecoder().decode(bytes);
+  };
+
+  /* ---------- localStorage (never throws) ---------- */
+  NL.store = {
+    get(k){ try { return localStorage.getItem(k); } catch(e){ return null; } },
+    set(k, v){ try { localStorage.setItem(k, v); } catch(e){ /* full / disabled */ } },
+    del(k){ try { localStorage.removeItem(k); } catch(e){} }
+  };
+
+  /* ---------- downloads ---------- */
+  NL.saveBlob = (data, type, name) => {
+    const blob = data instanceof Blob ? data : new Blob([data], {type});
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url; a.download = name; a.rel = "noopener";
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    // revoking synchronously can cancel the download in Firefox/Safari
+    setTimeout(() => URL.revokeObjectURL(url), 5000);
+  };
+
+  /* raster size for a w×h-inch print at `dpi`, longest side capped */
+  NL.pngSize = (wIn, hIn, dpi = 300, cap = 8000) => {
+    let w = Math.round(wIn * dpi), h = Math.round(hIn * dpi);
+    const k = Math.min(1, cap / Math.max(w, h));
+    return {w: Math.max(1, Math.round(w * k)), h: Math.max(1, Math.round(h * k))};
+  };
+
+  /* rasterize standalone SVG text (must carry pixel width/height) to PNG */
+  NL.exportPng = (svgText, w, h, bg, name) => {
+    const url = URL.createObjectURL(new Blob([svgText], {type: "image/svg+xml"}));
+    const img = new Image();
+    img.onload = () => {
+      URL.revokeObjectURL(url);
+      const cv = document.createElement("canvas");
+      cv.width = w; cv.height = h;
+      const ctx = cv.getContext("2d");
+      if (!ctx){ alert("PNG export failed: canvas unavailable."); return; }
+      if (bg){ ctx.fillStyle = bg; ctx.fillRect(0, 0, w, h); }
+      ctx.drawImage(img, 0, 0, w, h);
+      cv.toBlob(b => b ? NL.saveBlob(b, "image/png", name)
+                       : alert("PNG export failed (image may be too large)."), "image/png");
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); alert("PNG export failed."); };
+    img.src = url;
+  };
+
+  /* ---------- SVG sanitizer ----------
+     User-supplied SVG (uploads, configs embedded in SVG/JSON files, and
+     autosaved state) is rebuilt from an allowlist: plain geometry only.
+     Scripts, event handlers, links, <use>, <image>, <foreignObject>,
+     <style>, text and every presentation attribute are dropped, so pen
+     colour and width are inherited (plotter friendly) and nothing can run. */
+  const SVG_NS = "http://www.w3.org/2000/svg";
+  const ALLOWED = {
+    g: [], path: ["d"], line: ["x1","y1","x2","y2"],
+    polyline: ["points"], polygon: ["points"],
+    rect: ["x","y","width","height","rx","ry"],
+    circle: ["cx","cy","r"], ellipse: ["cx","cy","rx","ry"]
+  };
+  const SAFE_VAL = /^[0-9A-Za-z.,\s+\-()]*$/;      // no : # ; quotes or <
+  const has = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
+  const esc = s => s.replace(/&/g, "&amp;").replace(/"/g, "&quot;")
+                    .replace(/</g, "&lt;").replace(/>/g, "&gt;");
+
+  function clean(nodes, depth, budget){
+    let out = "";
+    for (const el of nodes){
+      if (budget.n-- <= 0) break;
+      const ns = el.namespaceURI;
+      const tag = el.localName;
+      if ((ns !== SVG_NS && ns !== null) || !has(ALLOWED, tag)) continue;
+      let attrs = "";
+      for (const name of ALLOWED[tag].concat("transform")){
+        const v = el.getAttribute(name);
+        if (v == null || v.length > 500000 || !SAFE_VAL.test(v)) continue;
+        attrs += ` ${name}="${esc(v)}"`;
+      }
+      const inner = depth < 32 ? clean(el.children, depth + 1, budget) : "";
+      out += `<${tag}${attrs}>${inner}</${tag}>`;
+    }
+    return out;
+  }
+  NL.sanitizeSvgChildren = root => clean(root.children, 0, {n: 20000});
+  NL.sanitizeSvgMarkup = markup => {
+    if (typeof markup !== "string" || !markup || markup.length > NL.MAX_TEXT_BYTES) return "";
+    const doc = new DOMParser().parseFromString(
+      `<svg xmlns="${SVG_NS}">${markup}</svg>`, "image/svg+xml");
+    if (doc.getElementsByTagName("parsererror").length) return "";
+    return NL.sanitizeSvgChildren(doc.documentElement);
+  };
+
+  return NL;
+})();
+
+/* short aliases used throughout the generator code */
+const mulberry32 = NL.mulberry32, fmt = NL.fmt, fmt3 = NL.fmt3, saveBlob = NL.saveBlob;
+
+/* Noodle Lab — tab switching. Deep-linkable via #noodles / #rings. */
+"use strict";
+(() => {
+  const TABS = [
+    {name: "noodles", btn: "tabBtnNoodles", pane: "tab-noodles", badge: "badge"},
+    {name: "rings",   btn: "tabBtnRings",   pane: "tab-rings",   badge: "rgbadge"}
+  ];
+  const el = id => document.getElementById(id);
+  const valid = t => TABS.some(d => d.name === t);
+
+  function show(t, updateHash){
+    if (!valid(t)) t = "noodles";
+    NL.activeTab = t;
+    for (const d of TABS){
+      const on = d.name === t;
+      el(d.pane).hidden = !on;
+      el(d.badge).hidden = !on;
+      const b = el(d.btn);
+      b.classList.toggle("active", on);
+      b.setAttribute("aria-selected", on ? "true" : "false");
+      b.tabIndex = on ? 0 : -1;
+    }
+    document.body.dataset.tab = t;
+    NL.store.set("noodleLabTab", t);
+    if (updateHash && location.hash !== "#" + t)
+      history.replaceState(null, "", "#" + t);
+  }
+  NL.showTab = show;
+
+  TABS.forEach((d, i) => {
+    const b = el(d.btn);
+    b.addEventListener("click", () => show(d.name, true));
+    b.addEventListener("keydown", e => {          // WAI-ARIA tabs: arrow keys
+      if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
+      e.preventDefault();
+      const n = TABS[(i + (e.key === "ArrowRight" ? 1 : TABS.length - 1)) % TABS.length];
+      show(n.name, true);
+      el(n.btn).focus();
+    });
+  });
+  window.addEventListener("hashchange", () => show(location.hash.slice(1), false));
+
+  const fromHash = location.hash.slice(1);
+  show(valid(fromHash) ? fromHash : NL.store.get("noodleLabTab"), false);
+})();
+
+/* Noodle Lab — NOODLES generator.
+   Browser port of cadin/generative-noodles (Processing, Unlicense).
+   Requires js/common.js. */
+"use strict";
+(() => {
+/* ============================ CORE ============================ */
+/* Pure generation + geometry. No DOM access in this section.     */
+
+function shuffle(arr, rnd){
+  const a = arr.slice();
+  for (let i = a.length - 1; i > 0; i--){
+    const j = Math.floor(rnd() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+const DIRS = [[1,0],[-1,0],[0,1],[0,-1]];
+
+/* Generate the model: noodle cell paths on the grid.
+   G = {gw, gh, numNoodles, minLen, maxLen, allowOverlaps, blocked:Set("c,r")} */
+function genModel(G, seed){
+  const rnd = mulberry32(seed);
+  const key = (c,r) => c + "," + r;
+  const grid = new Map();               // key -> [{id, kind, horiz}]
+  const inB  = (c,r) => c >= 0 && r >= 0 && c < G.gw && r < G.gh;
+  const open = (c,r) => inB(c,r) && !G.blocked.has(key(c,r));
+
+  let minL = Math.max(1, G.minLen), maxL = Math.max(1, G.maxLen);
+  if (maxL < minL) [minL, maxL] = [maxL, minL];
+
+  const noodles = [];
+
+  for (let n = 0; n < G.numNoodles; n++){
+    // find a free start cell: random probing, full scan as fallback
+    let start = null;
+    for (let t = 0; t < 60 && !start; t++){
+      const c = Math.floor(rnd() * G.gw), r = Math.floor(rnd() * G.gh);
+      if (open(c,r) && !grid.has(key(c,r))) start = {c,r};
+    }
+    if (!start){
+      const freeCells = [];
+      for (let c = 0; c < G.gw; c++)
+        for (let r = 0; r < G.gh; r++)
+          if (open(c,r) && !grid.has(key(c,r))) freeCells.push({c,r});
+      if (!freeCells.length) break;
+      start = freeCells[Math.floor(rnd() * freeCells.length)];
+    }
+    const target = minL + Math.floor(rnd() * (maxL - minL + 1));
+    const path   = [{c:start.c, r:start.r, cross:false}];
+    const inPath = new Set([key(start.c, start.r)]);
+
+    // try to step from cur in (dx,dy); may pass over perpendicular straights
+    function tryStep(cur, dx, dy){
+      const cells = [];
+      let c = cur.c + dx, r = cur.r + dy, hops = 0;
+      while (true){
+        const kk = key(c,r);
+        if (!open(c,r) || inPath.has(kk)) return null;
+        const rec = grid.get(kk);
+        if (!rec){ cells.push({c, r, cross:false}); return cells; }
+        if (G.allowOverlaps && hops < 3 && rec.length === 1 &&
+            rec[0].kind === "straight" && rec[0].horiz === (dy !== 0)){
+          cells.push({c, r, cross:true});
+          c += dx; r += dy; hops++;
+          continue;
+        }
+        return null;
+      }
+    }
+
+    while (path.length < target){
+      const cur = path[path.length - 1];
+      let stepped = null;
+      for (const [dx,dy] of shuffle(DIRS, rnd)){
+        stepped = tryStep(cur, dx, dy);
+        if (stepped) break;
+      }
+      if (!stepped) break;
+      for (const cell of stepped){
+        path.push(cell);
+        inPath.add(key(cell.c, cell.r));
+        if (cell.cross){
+          // mark the noodle passed *under* so it draws stub edges there
+          const rec = grid.get(key(cell.c, cell.r));
+          if (rec && rec[0] && rec[0].ref) rec[0].ref.crossed = true;
+        }
+      }
+    }
+
+    // classify cells & register in grid
+    const kinds = classifyPath(path);
+    for (let i = 0; i < path.length; i++){
+      path[i].f1 = rnd(); path[i].f2 = rnd();   // per-cell decoration rolls
+      const kk = key(path[i].c, path[i].r);
+      if (!grid.has(kk)) grid.set(kk, []);
+      grid.get(kk).push({id:n, kind:kinds[i].kind, horiz:kinds[i].horiz, ref:path[i]});
+    }
+    noodles.push({cells:path, kinds, colorF:rnd(), setF:rnd(), endF:[rnd(), rnd()], fillF:rnd()});
+  }
+  return {noodles, gw:G.gw, gh:G.gh, seed};
+}
+
+/* classify each cell of a path as end / straight / corner */
+function classifyPath(path){
+  const kinds = [];
+  for (let i = 0; i < path.length; i++){
+    let kind = "end", horiz = false;
+    if (path.length > 1 && i > 0 && i < path.length - 1){
+      const dx1 = path[i].c - path[i-1].c, dy1 = path[i].r - path[i-1].r;
+      const dx2 = path[i+1].c - path[i].c, dy2 = path[i+1].r - path[i].r;
+      if (dx1 === dx2 && dy1 === dy2){ kind = "straight"; horiz = dx1 !== 0; }
+      else kind = "corner";
+    }
+    kinds.push({kind, horiz});
+  }
+  return kinds;
+}
+
+/* -------------------- geometry / SVG paths -------------------- */
+const V = {
+  add:(a,b)=>({x:a.x+b.x, y:a.y+b.y}),
+  sub:(a,b)=>({x:a.x-b.x, y:a.y-b.y}),
+  mul:(a,s)=>({x:a.x*s, y:a.y*s}),
+  perp:(a)=>({x:-a.y, y:a.x}),
+  dist:(a,b)=>Math.hypot(a.x-b.x, a.y-b.y)
+};
+const P2 = p => fmt(p.x) + " " + fmt(p.y);
+
+/* offset edge (one side of the noodle), traversed forward.
+   Returns [{pt}, {pt, arc:{r,sweep}} ...]; first item is the start point. */
+function edgeForward(pts, dirs, s, w, R, curved){
+  const segs = [];
+  const n0 = V.perp(dirs[0]);
+  segs.push({pt: V.add(pts[0], V.mul(n0, w*s))});
+  for (let i = 1; i < pts.length - 1; i++){
+    const a = dirs[i-1], b = dirs[i];
+    if (a.x === b.x && a.y === b.y) continue;   // straight-through: no joint needed
+    const na = V.perp(a), nb = V.perp(b);
+    if (curved){
+      const C   = V.add(V.add(pts[i], V.mul(a,-R)), V.mul(b,R));
+      const T1o = V.add(V.add(pts[i], V.mul(a,-R)), V.mul(na, w*s));
+      const T2o = V.add(V.add(pts[i], V.mul(b, R)), V.mul(nb, w*s));
+      const r   = V.dist(C, T1o);
+      const cross = a.x*b.y - a.y*b.x;
+      segs.push({pt:T1o});
+      segs.push({pt:T2o, arc:{r, sweep: cross > 0 ? 1 : 0}});
+    } else {
+      // miter point: intersection of the two offset lines (orthogonal turns)
+      const P1 = V.add(pts[i], V.mul(na, w*s));
+      const Pb = V.add(pts[i], V.mul(nb, w*s));
+      const denom = a.x*b.y - a.y*b.x;
+      const t = ((Pb.x-P1.x)*b.y - (Pb.y-P1.y)*b.x) / denom;
+      segs.push({pt: V.add(P1, V.mul(a, t))});
+    }
+  }
+  const dl = dirs[dirs.length-1];
+  segs.push({pt: V.add(pts[pts.length-1], V.mul(V.perp(dl), w*s))});
+  return segs;
+}
+function reverseEdge(segs){
+  const out = [{pt: segs[segs.length-1].pt}];
+  for (let i = segs.length - 1; i >= 1; i--){
+    const seg = segs[i];
+    out.push(seg.arc
+      ? {pt: segs[i-1].pt, arc:{r:seg.arc.r, sweep:seg.arc.sweep ? 0 : 1}}
+      : {pt: segs[i-1].pt});
+  }
+  return out;
+}
+function edgeToD(segs){
+  let d = "";
+  for (let i = 1; i < segs.length; i++){
+    const s = segs[i];
+    d += s.arc ? ` A ${fmt(s.arc.r)} ${fmt(s.arc.r)} 0 0 ${s.arc.sweep} ${P2(s.pt)}`
+               : ` L ${P2(s.pt)}`;
+  }
+  return d;
+}
+
+/* Build the closed outline path for one noodle.
+   centers: cell-center points; w: half width; R: corner radius; curved: bool */
+function noodleOutline(centers, w, R, curved){
+  if (centers.length === 1){
+    const p = centers[0];
+    if (curved){
+      return `M ${fmt(p.x-w)} ${fmt(p.y)} A ${fmt(w)} ${fmt(w)} 0 1 0 ${fmt(p.x+w)} ${fmt(p.y)}`
+           + ` A ${fmt(w)} ${fmt(w)} 0 1 0 ${fmt(p.x-w)} ${fmt(p.y)} Z`;
+    }
+    return `M ${fmt(p.x-w)} ${fmt(p.y-w)} L ${fmt(p.x+w)} ${fmt(p.y-w)}`
+         + ` L ${fmt(p.x+w)} ${fmt(p.y+w)} L ${fmt(p.x-w)} ${fmt(p.y+w)} Z`;
+  }
+  const dirs = [];
+  for (let i = 0; i < centers.length - 1; i++){
+    const d = V.sub(centers[i+1], centers[i]);
+    const len = Math.hypot(d.x, d.y);
+    dirs.push({x:d.x/len, y:d.y/len});
+  }
+  const left  = edgeForward(centers, dirs, +1, w, R, curved);
+  const right = reverseEdge(edgeForward(centers, dirs, -1, w, R, curved));
+  const d0 = dirs[0], dl = dirs[dirs.length-1];
+  const pEnd = centers[centers.length-1], pStart = centers[0];
+
+  let d = `M ${P2(left[0].pt)}` + edgeToD(left);
+  const Elft = left[left.length-1].pt, Ergt = right[0].pt;
+  if (curved){
+    d += ` A ${fmt(w)} ${fmt(w)} 0 0 0 ${P2(Ergt)}`;                 // end cap
+  } else {
+    const t1 = V.add(Elft, V.mul(dl, w)), t2 = V.add(Ergt, V.mul(dl, w));
+    d += ` L ${P2(t1)} L ${P2(t2)} L ${P2(Ergt)}`;
+  }
+  d += edgeToD(right);
+  const Srgt = right[right.length-1].pt, Slft = left[0].pt;
+  if (curved){
+    d += ` A ${fmt(w)} ${fmt(w)} 0 0 0 ${P2(Slft)}`;                 // start cap
+  } else {
+    const t1 = V.add(Srgt, V.mul(d0, -w)), t2 = V.add(Slft, V.mul(d0, -w));
+    d += ` L ${P2(t1)} L ${P2(t2)} L ${P2(Slft)}`;
+  }
+  return d + " Z";
+}
+
+/* Open edges (no caps) — used when custom head/tail graphics cap the ends */
+function noodleEdges(centers, w, R, curved){
+  const dirs = [];
+  for (let i = 0; i < centers.length - 1; i++){
+    const d = V.sub(centers[i+1], centers[i]);
+    const len = Math.hypot(d.x, d.y);
+    dirs.push({x:d.x/len, y:d.y/len});
+  }
+  const left  = edgeForward(centers, dirs, +1, w, R, curved);
+  const right = edgeForward(centers, dirs, -1, w, R, curved);
+  return [`M ${P2(left[0].pt)}`  + edgeToD(left),
+          `M ${P2(right[0].pt)}` + edgeToD(right)];
+}
+
+/* Placement of a custom SVG graphic.
+   Convention (matches the original): graphic drawn vertically, viewBox WIDTH
+   spans the noodle width (edge to edge). Heads/tails: bottom edge of the
+   viewBox sits at the noodle end point, graphic extends outward.
+   Joiners: viewBox center sits at the cell center, vertical axis along the noodle.
+   g = {vbX,vbY,vbW,vbH,inner}; p = anchor point; d = outward/along direction. */
+function graphicTransform(g, p, d, w, anchor, mirror, sCap){
+  let s     = (2 * w) / g.vbW;
+  if (sCap && s > sCap) s = sCap;      // keep the graphic inside its cell
+  const ang = Math.atan2(d.x, -d.y) * 180 / Math.PI;  // local "up" -> d
+  const ax  = g.vbX + g.vbW / 2;
+  const ay  = anchor === "end" ? g.vbY + g.vbH : g.vbY + g.vbH / 2;
+  const sc  = mirror ? `scale(${fmt3(-s)} ${fmt3(s)})` : `scale(${fmt3(s)})`;
+  return {s, t: `translate(${fmt3(p.x)} ${fmt3(p.y)}) rotate(${fmt3(ang)})`
+              + ` ${sc} translate(${fmt3(-ax)} ${fmt3(-ay)})`};
+}
+
+/* HSL -> hex (hsl() strings aren't supported by every SVG renderer) */
+function hslHex(h, s, l){
+  s /= 100; l /= 100;
+  const a = s * Math.min(l, 1 - l);
+  const f = n => {
+    const k = (n + h / 30) % 12;
+    const c = l - a * Math.max(-1, Math.min(k - 3, Math.min(9 - k, 1)));
+    return Math.round(c * 255).toString(16).padStart(2, "0");
+  };
+  return "#" + f(0) + f(8) + f(4);
+}
+
+/* drop consecutive (near-)duplicate points */
+function dedupePts(pts){
+  const out = [pts[0]];
+  for (let i = 1; i < pts.length; i++)
+    if (Math.abs(pts[i].x - out[out.length-1].x) > 0.01 ||
+        Math.abs(pts[i].y - out[out.length-1].y) > 0.01) out.push(pts[i]);
+  return out;
+}
+
+const PALETTE = ["#000000", "#c8102e", "#1c5bd8", "#0f7a3d"];
+
+/* the original's twist graphic (graphics/twist.svg): woven over/under strands */
+const TWIST_GFX = {name:"twist", vbX:0, vbY:0, vbW:100, vbH:100,
+  inner:'<path d="M50,83.2C54,50 100,50 100,0"/>'
+       +'<path d="M73.8,50.2C86.9,60 100,72.3 100,100"/>'
+       +'<path d="M50.5,16.8C46.5,50 0,50 0,100"/>'
+       +'<path d="M26.6,49.7C13.5,39.9 0,27.7 0,0"/>'};
+
+/* Built-in graphic sets (same viewBox convention as uploads) */
+const BUILTIN_SETS = {
+  ghost: {   /* traced from cadin's ghost: dome, tall slit eyes, small frown */
+    head: {name:"ghost head", vbX:0, vbY:0, vbW:100, vbH:108,
+      inner:'<path d="M 0 108 L 0 50 A 50 50 0 0 1 100 50 L 100 108"/>'
+           +'<path d="M 49.2 34 A 2.8 2.8 0 0 1 54.8 34 L 54.8 75 A 2.8 2.8 0 0 1 49.2 75 Z"/>'
+           +'<path d="M 74.2 34 A 2.8 2.8 0 0 1 79.8 34 L 79.8 75 A 2.8 2.8 0 0 1 74.2 75 Z"/>'
+           +'<path d="M 44 99 Q 56 88 68 99"/>'},
+    tail: {name:"ghost skirt", vbX:0, vbY:0, vbW:100, vbH:40,
+      inner:'<path d="M 0 40 L 0 10 L 16.7 30 L 33.3 10 L 50 30 L 66.7 10 L 83.3 30 L 100 10 L 100 40"/>'},
+    joiners: []
+  },
+  rings: {
+    head: {name:"ringed cap", vbX:0, vbY:0, vbW:100, vbH:50,
+      inner:'<path d="M 0 50 A 50 50 0 0 1 100 50 M 18 50 A 32 32 0 0 1 82 50"/>'},
+    tail: null,
+    joiners: [
+      {name:"double bar", vbX:0, vbY:0, vbW:100, vbH:100,
+       inner:'<path d="M 0 38 L 100 38 M 0 62 L 100 62"/>'}
+    ]
+  }
+};
+
+/* Procedural end cap as an open path (used when edges are broken by twists) */
+function capPath(p, d, w, curved){
+  const n = V.perp(d);
+  const a = V.add(p, V.mul(n, w)), b = V.add(p, V.mul(n, -w));
+  if (curved) return `M ${P2(a)} A ${fmt(w)} ${fmt(w)} 0 0 0 ${P2(b)}`;
+  const t1 = V.add(a, V.mul(d, w)), t2 = V.add(b, V.mul(d, w));
+  return `M ${P2(a)} L ${P2(t1)} L ${P2(t2)} L ${P2(b)}`;
+}
+
+/* True twist: the two edge lines cross inside the cell (edges are broken
+   around this cell by the caller). h = half cell size. */
+function twistPath(p, d, w, h, curved){
+  const n  = V.perp(d);
+  const a1 = V.add(V.sub(p, V.mul(d,h)), V.mul(n, w));
+  const b1 = V.sub(V.add(p, V.mul(d,h)), V.mul(n, w));
+  const a2 = V.sub(V.sub(p, V.mul(d,h)), V.mul(n, w));
+  const b2 = V.add(V.add(p, V.mul(d,h)), V.mul(n, w));
+  if (!curved) return `M ${P2(a1)} L ${P2(b1)} M ${P2(a2)} L ${P2(b2)}`;
+  const k = V.mul(d, h * 0.9);
+  return `M ${P2(a1)} C ${P2(V.add(a1,k))} ${P2(V.sub(b1,k))} ${P2(b1)}`
+       + ` M ${P2(a2)} C ${P2(V.add(a2,k))} ${P2(V.sub(b2,k))} ${P2(b2)}`;
+}
+
+/* Decoration override cycle for a straight cell (cell.ov indexes into this).
+   Custom joiners of the noodle's graphic set slot in before "off". */
+function decoCycle(set){
+  return ["auto","twist"]
+    .concat(((set && set.joiners) || []).map((g,k) => "J"+k))
+    .concat(["off"]);
+}
+
+/* Render params RP = {pw, ph, margin, thick, curves, penMM, pens,
+                       jTwists, jDensity, sets, randEnds}
+   Layer items: {d} for a path, or {g, t, s} for a placed custom graphic. */
+function renderModel(model, RP){
+  const Wpx = RP.pw * 96, Hpx = RP.ph * 96, mg = RP.margin * 96;
+  const cell = Math.min((Wpx - 2*mg) / model.gw, (Hpx - 2*mg) / model.gh);
+  const offX = (Wpx - model.gw * cell) / 2;
+  const offY = (Hpx - model.gh * cell) / 2;
+  const w = Math.min(RP.thick, 0.92) * cell / 2;
+  const R = cell / 2;
+  const center = cl => ({x: offX + (cl.c + 0.5) * cell, y: offY + (cl.r + 0.5) * cell});
+  const usable = (RP.sets || []).filter(s => s.head);
+  const pick = (arr, f) => arr[Math.min(Math.floor((f ?? 0) * arr.length), arr.length - 1)];
+
+  const builtins = [];
+  if (RP.jTwists) builtins.push("twist");
+
+  const layers = PALETTE.slice(0, RP.pens).map(c => ({color:c, items:[]}));
+
+  const norm = v => { const l = Math.hypot(v.x, v.y); return {x:v.x/l, y:v.y/l}; };
+  const mid = (a,b) => ({x:(a.x+b.x)/2, y:(a.y+b.y)/2});
+
+  for (const nd of model.noodles){
+    const li = Math.min(Math.floor(nd.colorF * RP.pens), RP.pens - 1);
+    const items = layers[li].items;
+    const centers = nd.cells.map(center);
+    const set = usable.length ? pick(usable, nd.setF ?? nd.colorF) : null;
+    const len = nd.cells.length;
+
+    // resolve decorations first (some change the noodle geometry)
+    const auto = builtins.concat(((set && set.joiners) || []).map((g,k) => "J"+k));
+    const cyc = decoCycle(set);
+    const decoT = new Array(len).fill(null);
+    for (let i = 0; i < len; i++){
+      const cl = nd.cells[i];
+      if (nd.kinds[i].kind !== "straight" || cl.cross || cl.crossed) continue;
+      const mode = cyc[(cl.ov || 0) % cyc.length];
+      if (mode === "off") continue;
+      if (mode === "auto"){
+        if (!auto.length || (cl.f1 ?? 1) >= RP.jDensity) continue;
+        decoT[i] = pick(auto, cl.f2 ?? 0);
+      } else decoT[i] = mode;
+    }
+    const twists = new Set();
+    for (let i = 0; i < len; i++) if (decoT[i] === "twist") twists.add(i);
+
+    // cells where the edge lines break: twists, under-crossings and joiner
+    // graphics leave stubs (like the original's V_CROSSED / verticalShape)
+    const breaks = new Map();          // idx -> how far the edge reaches in
+    for (let i = 1; i < len - 1; i++){
+      if (twists.has(i)) breaks.set(i, w);
+      else if (nd.cells[i].crossed && nd.kinds[i].kind === "straight") breaks.set(i, w);
+      else if (decoT[i] && decoT[i][0] === "J") breaks.set(i, w);
+    }
+
+    // ends sit against the end cell's inner boundary (like the original)
+    const pts0 = len === 1 ? [centers[0]]
+      : dedupePts([mid(centers[0], centers[1])]
+          .concat(centers.slice(1, len - 1))
+          .concat([mid(centers[len-2], centers[len-1])]));
+    const dStart = len > 1 ? norm(V.sub(centers[0], centers[1]))         : {x:0,y: 1};
+    const dEnd   = len > 1 ? norm(V.sub(centers[len-1], centers[len-2])) : {x:0,y:-1};
+    const pTail  = len > 1 ? mid(centers[0], centers[1])         : centers[0];
+    const pHead  = len > 1 ? mid(centers[len-2], centers[len-1]) : centers[0];
+
+    // end graphics (tail mirrored, like the original)
+    let headPl = null, tailPl = null;
+    if (set){
+      const endF  = nd.endF || [0,0];
+      const headG = RP.randEnds ? pick(usable, endF[0]).head : set.head;
+      const tailG = RP.randEnds ? pick(usable, endF[1]).head : (set.tail || set.head);
+      // graphics may never overflow their cell. Single-cell noodles keep
+      // full size: the head+tail pair is shifted to sit centered in the
+      // cell, and only shrinks if the pair itself outgrows the cell.
+      let pH = pHead, pT = pTail;
+      let capH = cell / headG.vbH, capT = cell / tailG.vbH;
+      if (len === 1){
+        let hH = headG.vbH * (2 * w) / headG.vbW;
+        let hT = tailG.vbH * (2 * w) / tailG.vbW;
+        const k = Math.min(1, cell / (hH + hT));
+        capH = k * (2 * w) / headG.vbW;
+        capT = k * (2 * w) / tailG.vbW;
+        hH *= k; hT *= k;
+        pH = V.add(centers[0], V.mul(dStart, (hH - hT) / 2));  // toward tail
+        pT = pH;
+      }
+      const th = graphicTransform(headG, pH, dEnd,   w, "end", false, capH);
+      const tt = graphicTransform(tailG, pT, dStart, w, "end", true,  capT);
+      headPl = {g:headG, t:th.t, s:th.s};
+      tailPl = {g:tailG, t:tt.t, s:tt.s};
+    }
+
+    /* ---- fill pass (under this noodle's strokes, over earlier noodles) ---- */
+    if (RP.fills){
+      const hue = Math.round(((RP.fillHue || 0) + (nd.fillF ?? nd.colorF) * 50) % 360);
+      const fc = hslHex(hue, 70, 55);
+      items.push({d: noodleOutline(pts0, w, R, RP.curves), fill:fc});
+      if (headPl) items.push({g:headPl.g, t:headPl.t, s:headPl.s, fill:fc});
+      if (tailPl) items.push({g:tailPl.g, t:tailPl.t, s:tailPl.s, fill:fc});
+    }
+
+    /* ---- stroke pass ---- */
+    if (!set && !breaks.size){
+      items.push({d: noodleOutline(pts0, w, R, RP.curves)});      // closed outline
+    } else {
+      // edge runs between break cells
+      if (len > 1){
+        const runs = [[]];
+        for (let i = 0; i < len; i++){
+          if (breaks.has(i)) runs.push([]);
+          else runs[runs.length - 1].push(i);
+        }
+        for (let ri = 0; ri < runs.length; ri++){
+          const idxs = runs[ri];
+          if (!idxs.length) continue;             // adjacent break cells
+          let pts = idxs.map(i =>
+            i === 0 ? pTail : i === len - 1 ? pHead : centers[i]);
+          if (ri > 0){                            // preceded by a break cell
+            const b = idxs[0] - 1;
+            const dIn = norm(V.sub(centers[b], centers[b - 1]));
+            pts.unshift(V.add(centers[b], V.mul(dIn, breaks.get(b))));
+          }
+          if (ri < runs.length - 1){              // followed by a break cell
+            const b = idxs[idxs.length - 1] + 1;
+            const dOut = norm(V.sub(centers[b], centers[b - 1]));
+            pts.push(V.sub(centers[b], V.mul(dOut, breaks.get(b))));
+          }
+          pts = dedupePts(pts);
+          if (pts.length >= 2)
+            for (const d of noodleEdges(pts, w, R, RP.curves)) items.push({d});
+        }
+        // connector stubs between ADJACENT break cells (the original gets
+        // these for free because every cell draws its own stubs)
+        for (const b1 of breaks.keys()){
+          const b2 = b1 + 1;
+          if (!breaks.has(b2)) continue;
+          const d = norm(V.sub(centers[b2], centers[b1]));
+          const a = V.add(centers[b1], V.mul(d, breaks.get(b1)));
+          const e = V.sub(centers[b2], V.mul(d, breaks.get(b2)));
+          if (Math.hypot(e.x - a.x, e.y - a.y) < 0.01) continue;
+          const n = V.perp(d);
+          for (const sgn of [1, -1]){
+            const p1 = V.add(a, V.mul(n, w * sgn));
+            const p2 = V.add(e, V.mul(n, w * sgn));
+            items.push({d: `M ${P2(p1)} L ${P2(p2)}`});
+          }
+        }
+      }
+      // end caps
+      if (set){
+        items.push(headPl);
+        items.push(tailPl);
+      } else if (len > 1){
+        items.push({d: capPath(pTail, dStart, w, RP.curves)});
+        items.push({d: capPath(pHead, dEnd,   w, RP.curves)});
+      } else {
+        items.push({d: noodleOutline(pts0, w, R, RP.curves)});
+      }
+      // the original's twist graphic in each twist cell
+      for (const i of twists){
+        const d = norm(V.sub(centers[i], centers[i-1]));
+        const tw = graphicTransform(TWIST_GFX, centers[i], d, w, "center",
+                                    false, cell / TWIST_GFX.vbH);
+        items.push({g:TWIST_GFX, t:tw.t, s:tw.s});
+      }
+    }
+
+    /* ---- remaining decorations (drawn on top) ---- */
+    for (let i = 0; i < len; i++){
+      const type = decoT[i];
+      if (!type || type === "twist") continue;
+      const dirv = nd.kinds[i].horiz ? {x:1,y:0} : {x:0,y:1};
+      if (type[0] === "J" && set){
+        const jg = set.joiners[parseInt(type.slice(1)) % set.joiners.length];
+        const tj = graphicTransform(jg, centers[i], dirv, w, "center", false, cell / jg.vbH);
+        items.push({g:jg, t:tj.t, s:tj.s});
+      }
+    }
+  }
+  return {layers, Wpx, Hpx, cell, offX, offY,
+          strokePx: RP.penMM * 96 / 25.4};
+}
+/* ========================== END CORE ========================== */
+
+/* ------------------------- DOM glue --------------------------- */
+const $ = id => document.getElementById(id);
+const svg = $("svg");
+let blocked = new Set();        // manually blocked cells
+let maskBlocked = new Set();    // cells blocked by the mask image
+let maskImg = null;
+let model = null;
+
+function allBlocked(){
+  if (!maskBlocked.size) return blocked;
+  const u = new Set(blocked);
+  for (const k of maskBlocked) u.add(k);
+  return u;
+}
+let sets = [];          // custom graphic sets [{head, tail, joiners:[]}]
+let selN = null;        // selected noodle index (path edit)
+let lastOut = null;     // geometry of last render
+let pickTarget = null;  // pending file-picker destination
+
+function num(id){ return parseFloat($(id).value) || 0; }
+function genParams(){
+  return {
+    gw: NL.clampInt(num("gw"), 2, 256, 12),
+    gh: NL.clampInt(num("gh"), 2, 256, 16),
+    numNoodles: NL.clampInt(num("numNoodles"), 1, 500, 30),
+    minLen: NL.clampInt(num("minLen"), 1, 99, 3),
+    maxLen: NL.clampInt(num("maxLen"), 1, 99, 12),
+    allowOverlaps: $("overlaps").checked,
+    blocked: allBlocked()
+  };
+}
+function activeSets(){
+  const b = [];
+  if ($("bsGhost").checked) b.push(BUILTIN_SETS.ghost);
+  if ($("bsRings").checked) b.push(BUILTIN_SETS.rings);
+  return b.concat(sets);
+}
+function renderParams(){
+  const pw = NL.clamp(num("pw"), 1, 48, 8.5), ph = NL.clamp(num("ph"), 1, 48, 11);
+  return {
+    pw, ph,
+    margin: NL.clamp(num("margin"), 0, Math.min(pw, ph) / 2 - 0.25, 0.5),
+    thick: NL.clamp(num("thick"), 0.05, 0.95, 0.7), curves: $("curves").checked,
+    penMM: NL.clamp(num("penMM"), 0.05, 5, 0.5), pens: NL.clampInt($("pens").value, 1, 4, 1),
+    jTwists: $("jTwists").checked,
+    jDensity: NL.clamp(num("jDensity"), 0, 1, 0.3),
+    sets: activeSets(), randEnds: $("randEnds").checked,
+    fills: $("fills").checked, fillHue: num("fillHue")
+  };
+}
+
+function regenerate(){
+  if (!$("lockSeed").checked)
+    $("seed").value = Math.floor(Math.random() * 100000);
+  selN = null;
+  clearUndo();
+  model = genModel(genParams(), Math.round(num("seed")));
+  render();
+}
+
+function render(){
+  if (!model) return;
+  const RP = renderParams();
+  const out = lastOut = renderModel(model, RP);
+  svg.setAttribute("viewBox", `0 0 ${out.Wpx} ${out.Hpx}`);
+
+  let s = "";
+  // blocked cells (UI only)
+  s += `<g id="uiBlocks">`;
+  for (const kk of allBlocked()){
+    const [c, r] = kk.split(",").map(Number);
+    if (c >= model.gw || r >= model.gh) continue;
+    s += `<rect class="blockcell" x="${out.offX + c*out.cell}" y="${out.offY + r*out.cell}"`
+       + ` width="${out.cell}" height="${out.cell}"/>`;
+  }
+  s += `</g>`;
+  // grid (UI only)
+  if ($("showGrid").checked){
+    s += `<g id="uiGrid">`;
+    for (let c = 0; c <= model.gw; c++)
+      s += `<line class="gridline" x1="${out.offX + c*out.cell}" y1="${out.offY}" x2="${out.offX + c*out.cell}" y2="${out.offY + model.gh*out.cell}"/>`;
+    for (let r = 0; r <= model.gh; r++)
+      s += `<line class="gridline" x1="${out.offX}" y1="${out.offY + r*out.cell}" x2="${out.offX + model.gw*out.cell}" y2="${out.offY + r*out.cell}"/>`;
+    s += `</g>`;
+  }
+  // pen layers (exported)
+  for (let i = 0; i < out.layers.length; i++){
+    const L = out.layers[i];
+    if (!L.items.length) continue;
+    s += `<g class="pen" id="pen${i+1}" fill="none" stroke="${L.color}" stroke-width="${fmt(out.strokePx)}" stroke-linecap="round" stroke-linejoin="round">`;
+    for (const it of L.items){
+      if (it.fill !== undefined){
+        s += it.d !== undefined
+          ? `<path d="${it.d}" fill="${it.fill}" stroke="none"/>`
+          : `<g transform="${it.t}" fill="${it.fill}" stroke="none">${it.g.inner}</g>`;
+      } else {
+        s += it.d !== undefined
+          ? `<path d="${it.d}"/>`
+          : `<g transform="${it.t}" stroke-width="${fmt3(out.strokePx / it.s)}">${it.g.inner}</g>`;
+      }
+    }
+    s += `</g>`;
+  }
+  // selection highlight (UI only)
+  if ($("editMode").checked && selN != null && model.noodles[selN]){
+    s += `<g id="uiSel" fill="#2ecc71" opacity="0.35">`;
+    for (const cl of model.noodles[selN].cells)
+      s += `<rect x="${out.offX + cl.c*out.cell}" y="${out.offY + cl.r*out.cell}"`
+         + ` width="${out.cell}" height="${out.cell}"/>`;
+    s += `</g>`;
+  }
+  svg.innerHTML = s;
+  $("badge").textContent =
+    `seed ${model.seed} · ${model.noodles.length} noodles · ${RP.pw}"×${RP.ph}"`;
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(saveState, 400);       // autosave (debounced)
+}
+
+/* coalesce bursts of slider input into one render per frame */
+let rafRender = 0, rafRegen = 0;
+function scheduleRender(){
+  if (!rafRender) rafRender = requestAnimationFrame(() => { rafRender = 0; render(); });
+}
+function scheduleRegen(){
+  if (!rafRegen) rafRegen = requestAnimationFrame(() => {
+    rafRegen = 0; processMask(); regenSameSeed();
+  });
+}
+
+/* ---------------- persistence & undo ---------------- */
+let saveTimer = null;
+function saveState(){
+  NL.store.set("noodleLabState", JSON.stringify(currentConfig()));
+}
+let undoStack = [], redoStack = [];
+function pushUndo(){
+  undoStack.push(JSON.stringify(model));
+  if (undoStack.length > 50) undoStack.shift();
+  redoStack.length = 0;
+}
+function clearUndo(){ undoStack.length = 0; redoStack.length = 0; }
+function doUndo(){
+  if (!undoStack.length) return;
+  redoStack.push(JSON.stringify(model));
+  model = JSON.parse(undoStack.pop());
+  selN = null; render();
+}
+function doRedo(){
+  if (!redoStack.length) return;
+  undoStack.push(JSON.stringify(model));
+  model = JSON.parse(redoStack.pop());
+  selN = null; render();
+}
+
+/* full state: settings + blocked cells + graphic sets + the exact model
+   (including path edits), reloadable via "load config" */
+function currentConfig(){
+  const ck = id => $(id).checked;
+  return {
+    app:"noodle-lab", version:1,
+    params:{
+      pw:num("pw"), ph:num("ph"), margin:num("margin"),
+      gw:Math.round(num("gw")), gh:Math.round(num("gh")),
+      numNoodles:Math.round(num("numNoodles")),
+      minLen:Math.round(num("minLen")), maxLen:Math.round(num("maxLen")),
+      thick:num("thick"), curves:ck("curves"), overlaps:ck("overlaps"),
+      jTwists:ck("jTwists"),
+      jDensity:num("jDensity"), penMM:num("penMM"), pens:$("pens").value,
+      seed:Math.round(num("seed")),
+      bsGhost:ck("bsGhost"), bsRings:ck("bsRings"),
+      randEnds:ck("randEnds"), optOrder:ck("optOrder"),
+      fills:ck("fills"), fillHue:num("fillHue")
+    },
+    blocked:[...blocked], maskBlocked:[...maskBlocked],
+    sets, model
+  };
+}
+/* ---- untrusted config validation ----
+   Configs come from user files and saved browser state, so every field is
+   type-checked and clamped, and graphics are re-sanitized. */
+const NUM_PARAMS  = ["pw","ph","margin","gw","gh","numNoodles","minLen","maxLen",
+                     "thick","jDensity","penMM","pens","seed","fillHue"];
+const BOOL_PARAMS = ["curves","overlaps","jTwists","bsGhost",
+                     "bsRings","randEnds","optOrder","fills"];
+const CELL_KEY = /^\d{1,3},\d{1,3}$/;
+const f01 = (v, def) => { v = Number(v); return Number.isFinite(v) ? Math.min(0.999999, Math.max(0, v)) : def; };
+
+function sanitizeGraphic(g){
+  if (!g || typeof g !== "object") return null;
+  return {
+    name: String(g.name || "svg").slice(0, 120),
+    vbX: NL.clamp(g.vbX, -1e6, 1e6, 0), vbY: NL.clamp(g.vbY, -1e6, 1e6, 0),
+    vbW: NL.clamp(g.vbW, 1e-6, 1e6, 100), vbH: NL.clamp(g.vbH, 1e-6, 1e6, 100),
+    inner: NL.sanitizeSvgMarkup(String(g.inner || ""))
+  };
+}
+function sanitizeModel(m){
+  if (!m || typeof m !== "object" || !Array.isArray(m.noodles)) return null;
+  const gw = NL.clampInt(m.gw, 2, 256, 12), gh = NL.clampInt(m.gh, 2, 256, 16);
+  const noodles = [];
+  for (const nd of m.noodles.slice(0, 5000)){
+    if (!nd || !Array.isArray(nd.cells) || !nd.cells.length) continue;
+    const cells = nd.cells.slice(0, 65536).filter(cl => cl && typeof cl === "object").map(cl => ({
+      c: NL.clampInt(cl.c, 0, gw - 1, 0), r: NL.clampInt(cl.r, 0, gh - 1, 0),
+      cross: !!cl.cross, crossed: !!cl.crossed,
+      f1: f01(cl.f1, 1), f2: f01(cl.f2, 0), ov: NL.clampInt(cl.ov, 0, 1000, 0)
+    }));
+    if (!cells.length) continue;
+    const colorF = f01(nd.colorF, 0);
+    const endF = Array.isArray(nd.endF) ? nd.endF : [];
+    noodles.push({cells, kinds: classifyPath(cells), colorF,
+                  setF: f01(nd.setF, colorF), endF: [f01(endF[0], 0), f01(endF[1], 0)],
+                  fillF: f01(nd.fillF, colorF)});
+  }
+  return {noodles, gw, gh, seed: NL.clampInt(m.seed, -2147483648, 4294967295, 0)};
+}
+function sanitizeConfig(cfg){
+  if (!cfg || typeof cfg !== "object" || cfg.app !== "noodle-lab") return null;
+  const src = cfg.params && typeof cfg.params === "object" ? cfg.params : {};
+  const params = {};
+  for (const k of NUM_PARAMS){
+    if (src[k] === undefined || src[k] === null || src[k] === "") continue;
+    const v = Number(src[k]);
+    if (Number.isFinite(v)) params[k] = v;
+  }
+  if (params.pens !== undefined) params.pens = NL.clampInt(params.pens, 1, 4, 1);
+  for (const k of ["gw","gh"]) if (params[k] !== undefined) params[k] = NL.clampInt(params[k], 2, 256, 12);
+  for (const k of BOOL_PARAMS) if (src[k] !== undefined) params[k] = !!src[k];
+  const keys = a => Array.isArray(a)
+    ? a.filter(k => typeof k === "string" && CELL_KEY.test(k)).slice(0, 65536) : [];
+  const sets = (Array.isArray(cfg.sets) ? cfg.sets.slice(0, 32) : [])
+    .filter(st => st && typeof st === "object")
+    .map(st => ({
+      head: sanitizeGraphic(st.head), tail: sanitizeGraphic(st.tail),
+      joiners: (Array.isArray(st.joiners) ? st.joiners.slice(0, 64) : [])
+                 .map(sanitizeGraphic).filter(Boolean)
+    }));
+  return {app: "noodle-lab", params, blocked: keys(cfg.blocked),
+          maskBlocked: keys(cfg.maskBlocked), sets, model: sanitizeModel(cfg.model)};
+}
+
+function applyConfig(raw){
+  const cfg = sanitizeConfig(raw);
+  if (!cfg) return false;
+  const p = cfg.params;
+  const setV = (id,v) => { if (v !== undefined) $(id).value = v; };
+  const setC = (id,v) => { if (v !== undefined) $(id).checked = !!v; };
+  for (const id of ["pw","ph","margin","gw","gh","numNoodles","minLen","maxLen",
+                    "thick","jDensity","penMM","pens","seed","fillHue"]) setV(id, p[id]);
+  for (const id of ["curves","overlaps","jTwists",
+                    "bsGhost","bsRings","randEnds","optOrder","fills"]) setC(id, p[id]);
+  $("gwS").value = $("gw").value; $("ghS").value = $("gh").value;
+  lastCols = Math.round(num("gw")); lastRows = Math.round(num("gh"));
+  $("paperPreset").value = "custom";
+  $("thickV").textContent = num("thick").toFixed(2);
+  $("jDensityV").textContent = num("jDensity").toFixed(2);
+  blocked = new Set(cfg.blocked || []);
+  maskBlocked = new Set(cfg.maskBlocked || []);
+  maskImg = null;
+  $("maskName").textContent = maskBlocked.size ? "(from config)" : "";
+  sets = cfg.sets || [];
+  drawSets();
+  selN = null;
+  clearUndo();
+  if (cfg.model && cfg.model.noodles){ model = cfg.model; render(); }
+  else regenSameSeed();
+  return true;
+}
+const CFG_RE = /<metadata id="noodle-config">([A-Za-z0-9+/=]+)<\/metadata>/;
+
+/* start & end points of a drawable, for travel optimization */
+function endpointsOf(el){
+  if (el.tagName.toLowerCase() === "path"){
+    const d = el.getAttribute("d") || "";
+    const nums = d.match(/-?\d+\.?\d*/g);
+    if (!nums || nums.length < 2) return null;
+    const s = [parseFloat(nums[0]), parseFloat(nums[1])];
+    const e = /[zZ]\s*$/.test(d) ? s
+            : [parseFloat(nums[nums.length-2]), parseFloat(nums[nums.length-1])];
+    return {s, e};
+  }
+  const t = el.getAttribute("transform") || "";
+  const m = t.match(/translate\((-?\d+\.?\d*)[ ,]+(-?\d+\.?\d*)\)/);
+  return m ? (p => ({s:p, e:p}))([parseFloat(m[1]), parseFloat(m[2])]) : null;
+}
+/* greedy nearest-neighbor reorder of a pen group's children */
+function optimizeGroup(g){
+  const els = [...g.children];
+  if (els.length < 3) return;
+  const eps = els.map(endpointsOf);
+  const used = new Array(els.length).fill(false);
+  const order = [0]; used[0] = true;
+  let cur = eps[0] ? eps[0].e : [0, 0];
+  for (let k = 1; k < els.length; k++){
+    let best = -1, bd = Infinity;
+    for (let i = 0; i < els.length; i++){
+      if (used[i] || !eps[i]) continue;
+      const dx = eps[i].s[0] - cur[0], dy = eps[i].s[1] - cur[1];
+      const d2 = dx*dx + dy*dy;
+      if (d2 < bd){ bd = d2; best = i; }
+    }
+    if (best < 0) break;
+    used[best] = true; order.push(best);
+    cur = eps[best].e;
+  }
+  for (let i = 0; i < els.length; i++) if (!used[i]) order.push(i);
+  for (const i of order) g.appendChild(els[i]);
+}
+
+/* clean plotter-ready clone: UI layers stripped, Inkscape layer labels,
+   optional travel-optimized path order */
+function exportClone(){
+  render();
+  const clone = svg.cloneNode(true);
+  clone.querySelectorAll("#uiGrid, #uiBlocks, #uiSel").forEach(el => el.remove());
+  clone.removeAttribute("id"); clone.removeAttribute("class");
+  clone.setAttribute("xmlns", "http://www.w3.org/2000/svg");
+  clone.setAttribute("xmlns:inkscape", "http://www.inkscape.org/namespaces/inkscape");
+  clone.setAttribute("width",  renderParams().pw + "in");
+  clone.setAttribute("height", renderParams().ph + "in");
+  const names = ["black", "red", "blue", "green"];
+  clone.querySelectorAll("g.pen").forEach((g, i) => {
+    g.setAttribute("inkscape:groupmode", "layer");
+    g.setAttribute("inkscape:label", `pen${i+1}-${names[i] || i+1}`);
+    // reordering would break fill/stroke layering, so only when fills are off
+    if ($("optOrder").checked && !$("fills").checked) optimizeGroup(g);
+  });
+  return clone;
+}
+
+function downloadSVG(){
+  if (!model) return;
+  const clone = exportClone();
+  const cfg64 = NL.b64encode(JSON.stringify(currentConfig()));
+  clone.insertAdjacentHTML("afterbegin", `<metadata id="noodle-config">${cfg64}</metadata>`);
+  saveBlob('<?xml version="1.0" encoding="UTF-8"?>\n' + clone.outerHTML,
+           "image/svg+xml", `noodles-seed${model.seed}.svg`);
+}
+
+function downloadPNG(){
+  if (!model) return;
+  const clone = exportClone();
+  const RPp = renderParams();
+  const sz = NL.pngSize(RPp.pw, RPp.ph);
+  clone.setAttribute("width", sz.w); clone.setAttribute("height", sz.h);
+  NL.exportPng(clone.outerHTML, sz.w, sz.h, "#fff", `noodles-seed${model.seed}.png`);
+}
+$("savePng").addEventListener("click", downloadPNG);
+$("saveCfg").addEventListener("click", () =>
+  saveBlob(JSON.stringify(currentConfig(), null, 1), "application/json",
+           `noodles-config-seed${model ? model.seed : 0}.json`));
+$("loadCfg").addEventListener("click", () => { $("cfgPick").value = ""; $("cfgPick").click(); });
+$("cfgPick").addEventListener("change", async e => {
+  const f = e.target.files[0];
+  if (!f) return;
+  if (f.size > NL.MAX_TEXT_BYTES){ alert("That file is too large to be a Noodle Lab config."); return; }
+  const text = await f.text();
+  let cfg = null;
+  try {
+    if (text.trim().startsWith("{")) cfg = JSON.parse(text);
+    else {
+      const m = text.match(CFG_RE);
+      if (m) cfg = JSON.parse(NL.b64decode(m[1]));
+    }
+  } catch(err){ cfg = null; }
+  if (!(cfg && applyConfig(cfg))) alert("No Noodle Lab config found in that file.\nLoad an SVG exported from this app or a .json config.");
+});
+
+/* ---------------- custom graphic sets ---------------- */
+function parseGraphic(txt, name){
+  const doc = new DOMParser().parseFromString(txt, "image/svg+xml");
+  if (doc.getElementsByTagName("parsererror").length) return null;
+  const root = doc.documentElement;
+  if (!root || root.localName !== "svg") return null;
+  let vb = (root.getAttribute("viewBox") || "").trim().split(/[\s,]+/).map(Number);
+  if (vb.length !== 4 || vb.some(isNaN)){
+    const wq = parseFloat(root.getAttribute("width"))  || 100;
+    const hq = parseFloat(root.getAttribute("height")) || 100;
+    vb = [0, 0, wq, hq];
+  }
+  // allowlist rebuild: geometry only, styling stripped so pen colour &
+  // stroke width are inherited (plotter friendly), nothing executable kept
+  return sanitizeGraphic({inner: NL.sanitizeSvgChildren(root), name: name || "svg",
+                          vbX: vb[0], vbY: vb[1], vbW: vb[2] || 100, vbH: vb[3] || 100});
+}
+
+function drawSets(){
+  const el = $("setsList");
+  el.innerHTML = "";
+  sets.forEach((st, i) => {
+    const div = document.createElement("div");
+    div.className = "gset";
+    div.innerHTML =
+      `<span class="lbl">set ${i+1}</span>` +
+      `<button class="mini ${st.head ? "" : "missing"}" data-slot="head">head${st.head ? " ✓" : " ！"}</button>` +
+      `<button class="mini" data-slot="tail">tail${st.tail ? " ✓" : ""}</button>` +
+      `<button class="mini" data-slot="joiners">joiners (${st.joiners.length})</button>` +
+      `<button class="mini" data-slot="del" title="remove set">✕</button>`;
+    div.querySelectorAll("button").forEach(b => {
+      b.onclick = () => {
+        const slot = b.dataset.slot;
+        if (slot === "del"){ sets.splice(i, 1); drawSets(); render(); return; }
+        pickTarget = {si: i, slot};
+        $("filePick").multiple = slot === "joiners";
+        $("filePick").value = "";
+        $("filePick").click();
+      };
+    });
+    el.appendChild(div);
+  });
+}
+
+$("addSet").addEventListener("click", () => {
+  sets.push({head:null, tail:null, joiners:[]});
+  drawSets();
+});
+$("filePick").addEventListener("change", async e => {
+  if (!pickTarget || !sets[pickTarget.si]){ pickTarget = null; return; }
+  const gs = [];
+  for (const f of [...e.target.files]){
+    if (f.size > NL.MAX_SVG_BYTES){ alert(`${f.name} is too large (max 2 MB).`); continue; }
+    const g = parseGraphic(await f.text(), f.name);
+    if (g && g.inner) gs.push(g);
+    else alert(`No usable shapes found in ${f.name}.\nSupported: path, line, polyline, polygon, rect, circle, ellipse, g.`);
+  }
+  const st = sets[pickTarget.si];
+  if (gs.length){
+    if (pickTarget.slot === "joiners") st.joiners = st.joiners.concat(gs);
+    else st[pickTarget.slot] = gs[0];
+  }
+  pickTarget = null;
+  drawSets(); render();
+});
+
+/* ---------------- canvas clicks: blackout & path edit ---------------- */
+function cellOccupied(c, r){
+  return model.noodles.some(nd => nd.cells.some(cl => cl.c === c && cl.r === r));
+}
+function cellAt(e){
+  if (!model || !lastOut) return null;
+  const pt = new DOMPoint(e.clientX, e.clientY)
+    .matrixTransform(svg.getScreenCTM().inverse());
+  const c = Math.floor((pt.x - lastOut.offX) / lastOut.cell);
+  const r = Math.floor((pt.y - lastOut.offY) / lastOut.cell);
+  if (c < 0 || r < 0 || c >= model.gw || r >= model.gh) return null;
+  return {c, r, kk: c + "," + r};
+}
+
+/* blackout: click toggles, drag paints (like the original's mouseDragged) */
+let paintAdd = true;
+svg.addEventListener("pointerdown", e => {
+  if (!$("blackout").checked) return;
+  const cl = cellAt(e);
+  if (!cl) return;
+  paintAdd = !blocked.has(cl.kk);
+  paintAdd ? blocked.add(cl.kk) : blocked.delete(cl.kk);
+  svg.setPointerCapture(e.pointerId);
+  render();
+});
+svg.addEventListener("pointermove", e => {
+  if (!$("blackout").checked || !(e.buttons & 1)) return;
+  const cl = cellAt(e);
+  if (!cl) return;
+  const had = blocked.has(cl.kk);
+  if (paintAdd && !had) blocked.add(cl.kk);
+  else if (!paintAdd && had) blocked.delete(cl.kk);
+  else return;
+  render();
+});
+
+svg.addEventListener("click", e => {
+  if (!model || !lastOut) return;
+  if ($("blackout").checked) return;           // handled by pointer events
+  const cl0 = cellAt(e);
+  if (!cl0) return;
+  const c = cl0.c, r = cl0.r;
+  if (!$("editMode").checked) return;
+
+  if (e.shiftKey){                 // select noodle under cursor
+    selN = null;
+    for (let i = model.noodles.length - 1; i >= 0; i--)
+      if (model.noodles[i].cells.some(cl => cl.c === c && cl.r === r)){ selN = i; break; }
+    render(); return;
+  }
+  if (selN == null || !model.noodles[selN]) return;
+  const nd = model.noodles[selN], cells = nd.cells;
+  const first = cells[0], last = cells[cells.length - 1];
+  const at  = cl => cl.c === c && cl.r === r;
+  const adj = cl => Math.abs(cl.c - c) + Math.abs(cl.r - r) === 1;
+
+  // trim an end
+  if (cells.length > 1 && (at(first) || at(last))){
+    pushUndo();
+    at(last) ? cells.pop() : cells.shift();
+    nd.kinds = classifyPath(cells); render(); return;
+  }
+  // extend from an end into a free cell
+  if (!cellOccupied(c, r) && !allBlocked().has(c + "," + r)){
+    const fresh = {c, r, cross:false, f1:Math.random(), f2:Math.random()};
+    if (adj(last) || adj(first)) pushUndo(); else return;
+    adj(last) ? cells.push(fresh) : cells.unshift(fresh);
+    nd.kinds = classifyPath(cells); render(); return;
+  }
+  // cycle decoration on own straight section
+  const idx = cells.findIndex(at);
+  if (idx >= 0 && nd.kinds[idx].kind === "straight" && !cells[idx].cross){
+    pushUndo();
+    cells[idx].ov = (cells[idx].ov || 0) + 1;
+    render();
+  }
+});
+
+/* ---------------- wiring ---------------- */
+$("regen").addEventListener("click", regenerate);
+$("save").addEventListener("click", downloadSVG);
+$("clearBlocks").addEventListener("click", () => { blocked.clear(); render(); });
+$("resetAll").addEventListener("click", () => {
+  if (!confirm("Clear saved state and restore defaults?")) return;
+  NL.store.del("noodleLabState");
+  location.reload();
+});
+
+/* paper presets */
+const PAPER_PRESETS = {letter:[8.5,11], a4:[8.27,11.69], a5:[5.83,8.27],
+                       a3:[11.69,16.54], sq8:[8,8], card:[4,6]};
+$("paperPreset").addEventListener("change", () => {
+  const p = PAPER_PRESETS[$("paperPreset").value];
+  if (!p) return;
+  $("pw").value = p[0]; $("ph").value = p[1];
+  render();
+});
+$("flipPaper").addEventListener("click", () => {
+  const t = $("pw").value;
+  $("pw").value = $("ph").value; $("ph").value = t;
+  render();
+});
+for (const id of ["pw","ph"])
+  $(id).addEventListener("input", () => { $("paperPreset").value = "custom"; });
+
+/* ---------------- mask images ---------------- */
+/* Scale the image to fit the grid (aspect kept, spare space = black,
+   like the original); cells over dark pixels get blocked. */
+function processMask(){
+  maskBlocked = new Set();
+  if (!maskImg) return;
+  const gw = NL.clampInt(num("gw"), 2, 256, 12);
+  const gh = NL.clampInt(num("gh"), 2, 256, 16);
+  const cv = document.createElement("canvas");
+  cv.width = gw; cv.height = gh;
+  const ctx = cv.getContext("2d", {willReadFrequently:true});
+  ctx.fillStyle = "#000";
+  ctx.fillRect(0, 0, gw, gh);
+  const sc = Math.min(gw / maskImg.width, gh / maskImg.height);
+  const dw = maskImg.width * sc, dh = maskImg.height * sc;
+  ctx.drawImage(maskImg, (gw - dw) / 2, (gh - dh) / 2, dw, dh);
+  const px = ctx.getImageData(0, 0, gw, gh).data;
+  for (let r = 0; r < gh; r++)
+    for (let c = 0; c < gw; c++){
+      const i = (r * gw + c) * 4;
+      if (0.299*px[i] + 0.587*px[i+1] + 0.114*px[i+2] < 128)
+        maskBlocked.add(c + "," + r);
+    }
+}
+$("loadMask").addEventListener("click", () => { $("maskPick").value = ""; $("maskPick").click(); });
+$("maskPick").addEventListener("change", e => {
+  const f = e.target.files[0];
+  if (!f) return;
+  if (f.size > NL.MAX_IMAGE_BYTES){ alert("Mask image is too large (max 25 MB)."); return; }
+  const img = new Image();
+  img.onload = () => {
+    URL.revokeObjectURL(img.src);
+    maskImg = img;
+    $("maskName").textContent = f.name;
+    processMask();
+    regenSameSeed();
+  };
+  img.onerror = () => { URL.revokeObjectURL(img.src); alert("Couldn't load that image."); };
+  img.src = URL.createObjectURL(f);
+});
+$("clearMask").addEventListener("click", () => {
+  maskImg = null; maskBlocked = new Set();
+  $("maskName").textContent = "";
+  regenSameSeed();
+});
+
+/* linked grid sliders: live regen with current seed */
+function regenSameSeed(){
+  selN = null;
+  clearUndo();
+  model = genModel(genParams(), Math.round(num("seed")));
+  render();
+}
+let lastCols = Math.round(num("gw")), lastRows = Math.round(num("gh"));
+function applyGrid(cols, rows){
+  cols = Math.max(2, Math.min(256, Math.round(cols) || 2));
+  rows = Math.max(2, Math.min(256, Math.round(rows) || 2));
+  $("gw").value = $("gwS").value = lastCols = cols;
+  $("gh").value = $("ghS").value = lastRows = rows;
+  scheduleRegen();             // re-processes the mask at the new grid size
+}
+for (const id of ["gw","gwS"])
+  $(id).addEventListener("input", () => {
+    const v = Math.round(parseFloat($(id).value));
+    if (isNaN(v) || v < 2) return;             // ignore while typing
+    applyGrid(v, $("lockGrid").checked ? lastRows + (v - lastCols) : lastRows);
+  });
+for (const id of ["gh","ghS"])
+  $(id).addEventListener("input", () => {
+    const v = Math.round(parseFloat($(id).value));
+    if (isNaN(v) || v < 2) return;
+    applyGrid($("lockGrid").checked ? lastCols + (v - lastRows) : lastCols, v);
+  });
+
+function syncModes(){
+  svg.classList.toggle("blackoutMode", $("blackout").checked);
+  svg.classList.toggle("editMode", $("editMode").checked);
+  if ($("blackout").checked || $("editMode").checked)
+    $("showGrid").checked = true;              // original shows grid in these modes
+  render();
+}
+$("blackout").addEventListener("change", () => {
+  if ($("blackout").checked) $("editMode").checked = false;
+  syncModes();
+});
+$("editMode").addEventListener("change", () => {
+  if ($("editMode").checked) $("blackout").checked = false;
+  else selN = null;
+  syncModes();
+});
+
+// live re-render controls
+for (const id of ["pw","ph","margin","thick","curves","penMM","pens",
+                  "jTwists","jDensity","showGrid","randEnds",
+                  "bsGhost","bsRings","fills","fillHue"]){
+  $(id).addEventListener("input", () => {
+    $("thickV").textContent = num("thick").toFixed(2);
+    $("jDensityV").textContent = num("jDensity").toFixed(2);
+    $("fillHueV").textContent = Math.round(num("fillHue"));
+    scheduleRender();
+  });
+}
+
+document.addEventListener("keydown", e => {
+  if (NL.activeTab !== "noodles") return;
+  if (/INPUT|SELECT|TEXTAREA/.test(e.target.tagName)) return;
+  const k = e.key.toLowerCase();
+  if ((e.ctrlKey || e.metaKey) && k === "z"){
+    e.preventDefault();
+    e.shiftKey ? doRedo() : doUndo();
+    return;
+  }
+  if ((e.ctrlKey || e.metaKey) && k === "y"){ e.preventDefault(); doRedo(); return; }
+  if (e.ctrlKey || e.metaKey) return;
+  if (k === "r") regenerate();
+  else if (k === "g"){ $("showGrid").checked = !$("showGrid").checked; render(); }
+  else if (k === "x"){
+    $("blackout").checked = !$("blackout").checked;
+    if ($("blackout").checked) $("editMode").checked = false;
+    syncModes();
+  }
+  else if (k === "p"){
+    $("editMode").checked = !$("editMode").checked;
+    if ($("editMode").checked) $("blackout").checked = false;
+    else selN = null;
+    syncModes();
+  }
+  else if (k === "i"){ $("maskPick").value = ""; $("maskPick").click(); }
+  else if (k === "l"){ $("cfgPick").value = ""; $("cfgPick").click(); }
+  else if (k === "s"){ e.preventDefault(); downloadSVG(); }
+  else if ((e.key === "Backspace" || e.key === "Delete") &&
+           $("editMode").checked && selN != null && model){
+    e.preventDefault();
+    pushUndo();
+    model.noodles.splice(selN, 1);
+    selN = null; render();
+  }
+});
+
+/* ---------------- boot: restore last session or start fresh ---------------- */
+let booted = false;
+try {
+  const saved = NL.store.get("noodleLabState");
+  if (saved) booted = applyConfig(JSON.parse(saved));
+} catch(e){
+  console.warn("Noodle Lab: discarding unreadable saved state", e);
+}
+if (!booted) regenerate();
+})();
+
+/* Noodle Lab — RINGS generator (tree rings from looping Perlin noise).
+   Requires js/common.js. */
+"use strict";
+(() => {
+/* ======================= RINGS CORE ======================= */
+/* Tree rings: concentric circles warped by 3D Perlin noise
+   sampled on a loop in noise-space (so rings close seamlessly),
+   layer index as the third dimension so rings drift apart.     */
+
+function rgPerlin(seed){
+  const rnd = mulberry32(seed);
+  const p = [...Array(256).keys()];
+  for (let i = 255; i > 0; i--){
+    const j = Math.floor(rnd() * (i + 1));
+    [p[i], p[j]] = [p[j], p[i]];
+  }
+  const perm = new Uint8Array(512);
+  for (let i = 0; i < 512; i++) perm[i] = p[i & 255];
+  const fade = t => t * t * t * (t * (t * 6 - 15) + 10);
+  const lerp = (t, a, b) => a + t * (b - a);
+  const grad = (h, x, y, z) => {
+    const u = h < 8 ? x : y;
+    const v = h < 4 ? y : (h === 12 || h === 14 ? x : z);
+    return ((h & 1) ? -u : u) + ((h & 2) ? -v : v);
+  };
+  return (x, y, z) => {
+    const X = Math.floor(x) & 255, Y = Math.floor(y) & 255, Z = Math.floor(z) & 255;
+    x -= Math.floor(x); y -= Math.floor(y); z -= Math.floor(z);
+    const u = fade(x), v = fade(y), w = fade(z);
+    const A = perm[X] + Y, AA = perm[A] + Z, AB = perm[A + 1] + Z;
+    const B = perm[X + 1] + Y, BA = perm[B] + Z, BB = perm[B + 1] + Z;
+    return lerp(w,
+      lerp(v, lerp(u, grad(perm[AA] & 15, x, y, z),
+                      grad(perm[BA] & 15, x - 1, y, z)),
+              lerp(u, grad(perm[AB] & 15, x, y - 1, z),
+                      grad(perm[BB] & 15, x - 1, y - 1, z))),
+      lerp(v, lerp(u, grad(perm[AA + 1] & 15, x, y, z - 1),
+                      grad(perm[BA + 1] & 15, x - 1, y, z - 1)),
+              lerp(u, grad(perm[AB + 1] & 15, x, y - 1, z - 1),
+                      grad(perm[BB + 1] & 15, x - 1, y - 1, z - 1))));
+  };
+}
+
+function rgGen(P, seed){
+  const rnd = mulberry32(seed);
+  return {seed,
+          ox: (rnd() - 0.5) * 0.16, oy: (rnd() - 0.5) * 0.16,
+          noff: 3 + rnd() * 20};
+}
+
+function rgRender(model, P){
+  const W = P.pw * 96, H = P.ph * 96, m = P.margin * 96;
+  const aw = W - 2 * m, ah = H - 2 * m;
+  const cx = W / 2 + aw * model.ox, cy = H / 2 + ah * model.oy;
+  const maxR = Math.min(aw, ah) / 2 * 0.96;
+  const gapR = maxR / P.rings;
+  const noise = rgPerlin(model.seed);
+  const pens = Math.max(1, P.pens);
+  const layers = Array.from({length: pens}, () => "");
+  for (let layer = 1; layer <= P.rings; layer++){
+    const baseR = layer * gapR;
+    const f = layer / P.rings;
+    const amp = P.amp * ((1 - P.grow) + P.grow * f);
+    const rot = P.twist * layer * 0.05;
+    const steps = Math.max(90, Math.round(2 * Math.PI * baseR / 2.2));
+    let d = "";
+    for (let k = 0; k <= steps; k++){
+      const ang = 2 * Math.PI * k / steps + rot;
+      // sample noise on a circle so the ring closes on itself
+      const nx = model.noff + Math.cos(ang) * P.freq;
+      const ny = model.noff + Math.sin(ang) * P.freq;
+      const nz = layer * P.drift;
+      let n = noise(nx, ny, nz);
+      if (P.detail > 0)
+        n += P.detail * 0.45 * noise(nx * 3.1 + 7.7, ny * 3.1, nz * 1.9);
+      const r = baseR * (1 + amp * n);
+      const px = cx + r * Math.cos(ang), py = cy + r * Math.sin(ang);
+      d += (k === 0 ? `M ${fmt(px)} ${fmt(py)}` : ` L ${fmt(px)} ${fmt(py)}`);
+    }
+    d += " Z";
+    layers[(layer - 1) % pens] += d;
+  }
+  const RG_PENS = ["#2b2b26", "#3e5c40", "#8a4b2f"];
+  const out = [];
+  layers.forEach((d, i) => { if (d) out.push({color: RG_PENS[i], d}); });
+  return {layers: out, Wpx: W, Hpx: H, strokePx: P.penMM * 96 / 25.4};
+}
+/* ===================== END RINGS CORE ===================== */
+
+/* ---------------------- RINGS DOM glue --------------------- */
+(function(){
+const q = id => document.getElementById(id);
+const gnum = id => parseFloat(q(id).value) || 0;
+let rgmodel = null, rgTimer = null, rgSaveTimer = null;
+
+function rgParams(){
+  const pw = NL.clamp(gnum("rgpw"), 1, 48, 8.5), ph = NL.clamp(gnum("rgph"), 1, 48, 11);
+  return {
+    pw, ph,
+    margin: NL.clamp(gnum("rgmargin"), 0, Math.min(pw, ph) / 2 - 0.25, 0.8),
+    rings: NL.clampInt(gnum("rgrings"), 3, 200, 48),
+    freq: NL.clamp(gnum("rgfreq"), 0, 10, 2), amp: NL.clamp(gnum("rgamp"), 0, 1, 0.22),
+    grow: NL.clamp(gnum("rggrow"), 0, 1, 0.6), drift: NL.clamp(gnum("rgdrift"), 0, 1, 0.08),
+    twist: NL.clamp(gnum("rgtwist"), -2, 2, 0.2), detail: NL.clamp(gnum("rgdetail"), 0, 1, 0.3),
+    pens: NL.clampInt(q("rgpens").value, 1, 3, 1), penMM: NL.clamp(gnum("rgpen"), 0.05, 5, 0.4)
+  };
+}
+const RG_VAL = ["rgpw","rgph","rgmargin","rgrings","rgfreq","rgamp","rggrow",
+                "rgdrift","rgtwist","rgdetail","rgpens","rgpen","rgseed"];
+const RG_CHK = ["rglock"];
+function rgSaveState(){
+  const o = {v:{}, c:{}};
+  RG_VAL.forEach(i => o.v[i] = q(i).value);
+  RG_CHK.forEach(i => o.c[i] = q(i).checked);
+  NL.store.set("noodleLabRingsState", JSON.stringify(o));
+}
+function rgLoadState(){
+  try {
+    const o = JSON.parse(NL.store.get("noodleLabRingsState") || "null");
+    if (!o || typeof o !== "object") return;
+    RG_VAL.forEach(i => {
+      const v = o.v && o.v[i];
+      if (v !== undefined && v !== null && Number.isFinite(Number(v))) q(i).value = String(Number(v));
+    });
+    RG_CHK.forEach(i => { if (o.c && o.c[i] !== undefined) q(i).checked = !!o.c[i]; });
+  } catch(e){}
+}
+function rgSyncVals(){
+  q("rgringsV").textContent = Math.round(gnum("rgrings"));
+  q("rgfreqV").textContent = gnum("rgfreq").toFixed(1);
+  q("rgampV").textContent = gnum("rgamp").toFixed(2);
+  q("rggrowV").textContent = gnum("rggrow").toFixed(2);
+  q("rgdriftV").textContent = gnum("rgdrift").toFixed(2);
+  q("rgtwistV").textContent = gnum("rgtwist").toFixed(2);
+  q("rgdetailV").textContent = gnum("rgdetail").toFixed(2);
+}
+function rgRenderNow(){
+  if (!rgmodel) return;
+  const P = rgParams();
+  const out = rgRender(rgmodel, P);
+  const svg = q("rgsvg");
+  svg.setAttribute("viewBox", `0 0 ${out.Wpx} ${out.Hpx}`);
+  let s = "";
+  for (const L of out.layers)
+    s += `<g fill="none" stroke="${L.color}" stroke-width="${fmt3(out.strokePx)}"`
+       + ` stroke-linecap="round" stroke-linejoin="round"><path d="${L.d}"/></g>`;
+  svg.innerHTML = s;
+  q("rgbadge").textContent =
+    `seed ${rgmodel.seed} · ${P.rings} rings · ${P.pw}"×${P.ph}"`;
+  clearTimeout(rgSaveTimer);
+  rgSaveTimer = setTimeout(rgSaveState, 400);
+}
+function rgRegenSame(){
+  rgmodel = rgGen(rgParams(), Math.round(gnum("rgseed")));
+  rgRenderNow();
+}
+function rgRegen(){
+  if (!q("rglock").checked)
+    q("rgseed").value = Math.floor(Math.random() * 100000);
+  rgRegenSame();
+}
+function rgSvgText(withBG, px){
+  const P = rgParams();
+  const out = rgRender(rgmodel, P);
+  let s = '<?xml version="1.0" encoding="UTF-8"?>\n'
+        + `<svg xmlns="http://www.w3.org/2000/svg"`
+        + ` xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape"`
+        + (px ? ` width="${px.w}" height="${px.h}"` : ` width="${P.pw}in" height="${P.ph}in"`)
+        + ` viewBox="0 0 ${out.Wpx} ${out.Hpx}">`;
+  if (withBG) s += `<rect width="100%" height="100%" fill="#faf6ea"/>`;
+  out.layers.forEach((L, i) => {
+    s += `<g inkscape:groupmode="layer" inkscape:label="pen${i+1}-${L.color}"`
+       + ` fill="none" stroke="${L.color}" stroke-width="${fmt3(out.strokePx)}"`
+       + ` stroke-linecap="round" stroke-linejoin="round"><path d="${L.d}"/></g>`;
+  });
+  return s + "</svg>";
+}
+q("rgsave").addEventListener("click", () => {
+  if (!rgmodel) return;
+  saveBlob(rgSvgText(false), "image/svg+xml", `rings-seed${rgmodel.seed}.svg`);
+});
+q("rgpng").addEventListener("click", () => {
+  if (!rgmodel) return;
+  const P = rgParams();
+  const sz = NL.pngSize(P.pw, P.ph);
+  NL.exportPng(rgSvgText(true, sz), sz.w, sz.h, "#faf6ea", `rings-seed${rgmodel.seed}.png`);
+});
+q("rgreset").addEventListener("click", () => {
+  if (!confirm("Reset the RINGS tab to defaults?")) return;
+  NL.store.del("noodleLabRingsState");
+  location.reload();
+});
+q("rgregen").addEventListener("click", rgRegen);
+
+for (const id of RG_VAL.concat(RG_CHK))
+  q(id).addEventListener("input", () => {
+    rgSyncVals();
+    clearTimeout(rgTimer);
+    rgTimer = setTimeout(rgRegenSame, 40);
+  });
+
+document.addEventListener("keydown", e => {
+  if (NL.activeTab !== "rings") return;
+  if (/INPUT|SELECT|TEXTAREA/.test(e.target.tagName)) return;
+  if (e.ctrlKey || e.metaKey) return;
+  const k = e.key.toLowerCase();
+  if (k === "r") rgRegen();
+  else if (k === "s"){ e.preventDefault(); q("rgsave").click(); }
+});
+
+rgLoadState();
+rgSyncVals();
+rgmodel = rgGen(rgParams(), Math.round(gnum("rgseed")) || 12);
+rgRenderNow();
+})();
+})();
+
+</script>
+</body>
+</html>
